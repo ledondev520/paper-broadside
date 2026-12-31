@@ -1,0 +1,7 @@
+HaluEval 评测器把“Not applicable”误当成 No
+论文把判断器输出限定为 “Yes” 或 “No”，并以识别准确率比较模型。固定提交的 QA 评测器却用大小写敏感的子串搜索，回复 “Not applicable” 会被当成 No，回复 “Norway” 也会命中 No。AST 实跑中，两者均在解析层被判为 No；因两条样本标准答案不同，前者在正确答案上得 1.0，后者在幻觉答案上得 0.0。它改变无效回复的标签与准确率，不能推出论文表 6 整体数值都错。
+原说法 · arXiv:2305.11747v1 第 7 页 Table 8 要求识别结果必须是 “Yes” 或 “No”；第 6 页 §3.2.1 和 Table 6 用 Accuracy (%) 报告 QA、Dialogue、Summa. 等任务的识别结果。仓库 README 也把评测描述为随机抽取正确或幻觉答案后判断。
+动手核对 · 取一条正确答案样本，让上游 API 边界返回 “No” 或 “Not applicable”，再取一条幻觉答案样本返回 “Yes” 或 “Norway”。固定提交 b7253db 的 evaluation_qa_dataset 原样 AST 提取执行，随机值分别固定为 0 和 1，比较 judgement、correct 和 Accuracy。
+核对结果 · 实测合规对照 “No”（正确样本）与 “Yes”（幻觉样本）均得 Accuracy=1.0；非规定回复 “Not applicable” 与 “Norway” 均因含大小写精确子串 “No” 被解析为 judgement=No，因标准答案不同分别计 1.0 与 0.0。
+证据边界 · 这证明解析器接受了非 Yes/No 子串，不能单凭一条合成输入估计论文表 6 的误差规模。真实模型若始终只输出单词，触发率可能为零。还需对原始评测日志逐条重跑并统计含这些子串的回复。
+来源定位 · [论文 PDF](https://arxiv.org/pdf/2305.11747v1) v1，PDF 第 1、6、7 页，SHA-256 见附件。[固定代码](https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L190-L203) 第 190–203 行的 QA 解析分支。[代码提交](https://github.com/RUCAIBox/HaluEval/tree/b7253db3cdaa0ab2c382f92b26b390109174f77e) 为 b7253db。上游 [Issue #28](https://github.com/RUCAIBox/HaluEval/issues/28) 的标题、状态和作者归属见附件。
