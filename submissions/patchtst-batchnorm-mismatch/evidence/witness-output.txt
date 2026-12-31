@@ -1,0 +1,2 @@
+{"bad": {"args": [16], "kind": "LayerNorm"}, "fixed": {"items": ["Transpose", "BatchNorm1d", "Transpose"], "kind": "Sequential"}}
+PASS: AST-executed upstream Model.__init__ selects LayerNorm before PR #429 and BatchNorm wrapper after it
