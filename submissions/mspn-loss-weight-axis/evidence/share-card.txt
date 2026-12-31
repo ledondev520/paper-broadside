@@ -1,0 +1,7 @@
+MSPN 多尺度权重错维，两层监督旧版首层失败
+MSPN 论文要在每个阶段和四个尺度上监督热图。固定 MMPose 旧提交后，两个样本、两层监督的最小输入把权重沿批次维拼接，首层得到 4×3，而目标只需 2×3，损失直接报形状错误。标准库 AST 运行真实 loss 函数确认旧版失败，修复提交通过。单层对照正常，未量化 COCO 分数影响。
+原说法 · 论文第 4 页 §3.3 说明每阶段四个尺度都用 L2 热图损失。实现注释也把权重标成 [B×N,L,K]，应按实例合并后再选尺度。
+动手核对 · 取两个样本，每个样本两层权重、一个实例、三个关键点，令 `level_indices=[0]`。先按旧提交的 `torch.cat` 默认第 0 维拼接，再取第 0 层，比较权重与堆叠目标的前两维。随后按 PR #2993 的 `dim=1` 后 `transpose(0,1)` 重做。
+核对结果 · 旧提交权重为 `(4,3)`，目标需要 `(2,3)`。见证脚本按同一形状契约报错，真实问题记录为 AssertionError。单层对照通过。PR #2993 的修复得到 `(2,3)`，相同反例通过。
+证据边界 · 这证明旧实现的张量轴契约在多层输入下不成立，不证明论文表格数值必然全部受影响。若实际训练只用单层或外部预处理已转置，反例不触发。需固定训练配置和数据再量化 AP 变化。
+来源定位 · 论文 https://arxiv.org/pdf/1901.00148v1 v1，PDF 第 4 页 §3.3。旧实现 https://github.com/open-mmlab/mmpose/blob/de67839c2748bada18605ddfd283838f674acdc1/mmpose/models/heads/heatmap_heads/mspn_head.py#L395-L416。修复 PR https://github.com/open-mmlab/mmpose/pull/2993，合并提交 e0eb5d4f4dd9844ad1bd1bc7caa3251f7c9eec60。问题记录 https://github.com/open-mmlab/mmpose/issues/2991。
