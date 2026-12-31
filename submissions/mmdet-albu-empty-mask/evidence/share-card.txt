@@ -1,0 +1,7 @@
+MMDetection 的 Albu 后处理在空框过滤时先索引空掩码
+MMDetection 是覆盖目标检测和实例分割的视觉工具箱。当前主干的 Albu 后处理允许增强删掉全部框，并提供 skip_img_without_anno 选项来跳过无标注图片。代码却先用 results['masks'][0] 读取第一个掩码的尺寸，之后才检查 idx_mapper 是否为空。标准库 AST 见证在真实函数体上稳定复现 IndexError。非空矩形掩码的对照同时显示新尺寸修复了旧提交的宽高错配。本案证明控制流会崩溃，不推算任何榜单分数。
+原说法 · 源码当前文档第 1598–1599 行把 skip_img_without_anno 定义为增强后没有标注时跳过图片。MMDetection 论文 arXiv:1906.07155v1 第 1 页把工具箱定位为目标检测与实例分割的训练、推理和基准平台。按该接口约定，全部框被过滤时应返回空结果或跳过图片，而不应先索引不存在的掩码。
+动手核对 · 按固定提交的 Albu 类和 _postprocess_results 路径，设 filter_lost_elements=True、skip_img_without_anno=True。给一张 2×3 图和一个经 90° 旋转变为 3×2 的掩码，先让 idx_mapper=[0]，再让它为空。分别判断应保留的掩码尺寸，以及空分支会返回 None 还是抛错。
+核对结果 · 见证脚本直接从当前提交的 AST 执行函数体。idx_mapper=[0] 时输出掩码元数据为 3×2，说明宽高修复有效。idx_mapper=[] 时在检查 skip_img_without_anno 之前抛出 IndexError。合并前提交同一空例返回 None，但非空旋转例错误保留 2×3 元数据。
+证据边界 · 见证使用标准库和最小替身对象，没有启动 Albumentations、MMDetection 或训练流程。它证明了固定代码的确定性异常和前后提交的形状差异，不能估计真实数据中全框被过滤的频率，也不能直接改写论文或模型分数。真实调用仍需用项目依赖补跑一条增强流水线。
+来源定位 · 论文 https://arxiv.org/abs/1906.07155v1 第1页。源码 https://github.com/open-mmlab/mmdetection/blob/cfd5d3a985b0249de009b67d04f37263e11cdf3d/mmdet/datasets/transforms/transforms.py#L1598-L1775，对照 https://github.com/open-mmlab/mmdetection/blob/dfffb992b5f9cd668f8b813c0e3aeb35e4374187/mmdet/datasets/transforms/transforms.py#L1751-L1777。形状修复见 https://github.com/open-mmlab/mmdetection/pull/11280。SHA-256 见附件。
