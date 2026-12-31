@@ -1,0 +1,7 @@
+RecBole Pop 在同一批重复物品只计一次
+RecBole 的 Pop 基线应按训练交互次数给物品排序。旧版 `calculate_loss` 用重复索引赋值，批次中物品 3 出现 3 次、物品 5 出现 2 次时，两个计数都只增加 1。标准库 AST 直接运行固定旧版函数得到 1、1、1，修复版得到 3、2、1。这个缺陷会随批量和重复率增大而扭曲 Pop 排名。这里复现的是计数逻辑，未重跑整套数据集成绩。
+原说法 · 论文 v3 第 2 页把 RecBole 描述为统一实现与标准评测框架，第 4 页 §2.2.1 规定模型通过 `calculate_loss` 接口接入。官方 Pop 文档称它记录物品流行度并推荐最热门物品。
+动手核对 · 打开旧版 `pop.py` 的 `calculate_loss`，把 `item` 设为 `[3, 5, 3, 7, 3, 5]`，初始计数全为零，逐句执行后查看 3、5、7 三个位置。再换修复 commit 的同一函数。正确结果应为 3、2、1。
+核对结果 · 实测 AST 见证脚本直接执行了两个固定 commit 的真实函数。旧版三个位置为 1、1、1，修复版为 3、2、1。修复版与逐条累加的期望完全一致。上游 PR #2199 已改用 `scatter_add_` 并合并。
+证据边界 · 证据只说明 Pop 的批内重复计数错误及其修复，不等于 RecBole 所有模型或论文表格都受影响。批大小为 1、批内无重复，或只比较未受影响的排序时，结果可能不变。整套数据集的分数和排名变化仍需按原配置重跑。
+来源定位 · https://arxiv.org/pdf/2011.01731v3#page=2 第2页与第4页 §2.2.1 · https://github.com/RUCAIBox/RecBole/blob/7b02be5/recbole/model/general_recommender/pop.py#L45-L51 旧版 · https://github.com/RUCAIBox/RecBole/blob/32a0d9a8/recbole/model/general_recommender/pop.py#L45-L53 修复版 · https://recbole.io/docs/user_guide/model/general/pop.html Pop文档 · https://github.com/RUCAIBox/RecBole/pull/2199 PR#2199

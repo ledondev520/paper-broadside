@@ -1,0 +1,10 @@
+Python len(body.strip()) check
+一句话标题: 24/50 -> PASS
+一分钟读懂: 183/240 -> PASS
+原说法: 105/180 -> PASS
+动手核对: 124/200 -> PASS
+核对结果: 110/180 -> PASS
+证据边界: 105/180 -> PASS
+来源定位: 386/400 -> PASS
+动手核对 contains fenced code: False
+overall: PASS
