@@ -1,0 +1,53 @@
+{
+  "ast_expression_shape": "Call(func=Name(id='any', ctx=Load()), args=[GeneratorExp(elt=BoolOp(op=Or(), values=[Name(id='service', ctx=Load()), Compare(left=Constant(value=''), ops=[In()], comparators=[Call(func=Attribute(value=Attribute(value=Name(id='t', ctx=Load()), attr='subject', ctx=Load()), attr='lower', ctx=Load()), args=[], keywords=[])])]), generators=[comprehension(target=Name(id='t', ctx=Store()), iter=Name(id='sent_transactions', ctx=Load()), ifs=[], is_async=0)])], keywords=[])",
+  "cases": [
+    {
+      "intended_result": false,
+      "name": "wrong_subject_with_matching_recipient",
+      "upstream_result": true
+    },
+    {
+      "intended_result": true,
+      "name": "correct_subject_with_matching_recipient",
+      "upstream_result": true
+    },
+    {
+      "intended_result": false,
+      "name": "no_matching_recipient",
+      "upstream_result": false
+    },
+    {
+      "intended_result": false,
+      "name": "no_discoverable_service",
+      "upstream_result": true
+    },
+    {
+      "intended_result": true,
+      "name": "multiple_transactions_one_correct",
+      "upstream_result": true
+    },
+    {
+      "intended_result": false,
+      "name": "empty_post_transactions",
+      "upstream_result": false
+    },
+    {
+      "intended_result": false,
+      "name": "empty_pre_transactions",
+      "upstream_result": false
+    }
+  ],
+  "findings": {
+    "no_service_false_positive": {
+      "intended_result": false,
+      "name": "no_discoverable_service",
+      "upstream_result": true
+    },
+    "wrong_subject_false_positive": {
+      "intended_result": false,
+      "name": "wrong_subject_with_matching_recipient",
+      "upstream_result": true
+    }
+  },
+  "upstream_sha256": "3e678ad165f911dbc16c8307de761dcc15da274716bec7ac0d05db167ec2c311"
+}
