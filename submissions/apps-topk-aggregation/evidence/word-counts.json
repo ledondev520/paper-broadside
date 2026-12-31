@@ -1,0 +1,46 @@
+{
+  "rule": "Python len(value) after trim",
+  "sections": {
+    "一句话标题": {
+      "code_points": 38,
+      "limit": 50,
+      "pass": true
+    },
+    "一分钟读懂": {
+      "code_points": 196,
+      "limit": 240,
+      "pass": true
+    },
+    "原说法": {
+      "code_points": 92,
+      "limit": 180,
+      "pass": true
+    },
+    "动手核对": {
+      "code_points": 186,
+      "limit": 200,
+      "pass": true
+    },
+    "核对结果": {
+      "code_points": 122,
+      "limit": 180,
+      "pass": true
+    },
+    "证据边界": {
+      "code_points": 94,
+      "limit": 180,
+      "pass": true
+    },
+    "来源定位": {
+      "code_points": 255,
+      "limit": 400,
+      "pass": true
+    },
+    "调查记录": {
+      "code_points": 2075,
+      "limit": 0,
+      "pass": true
+    }
+  },
+  "all_pass": true
+}
