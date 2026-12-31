@@ -1,0 +1,12 @@
+076f546e12d2c067baf00f2f15409ee1ec1882086030213b50f059eba12b0e33  ./LICENSE-MITNC-1.0.txt
+425b0d030febd9cab5e97317ee693f28a7727ae5d254b5872c9266f06d9b5a42  ./README.md
+9d7661ef1dd9322e14fa9dd423a32a2c1f6c344a93671b64f162c7f77aab952b  ./evidence/dedup-proof.txt
+2814467eb7d218f4c2db412c4faf91c825d84a72585978c2ae7554d4ef50eaaf  ./evidence/interactive-card-record.md
+cb4543280804d59da8a2b0a043385b902aed6c0a1580dd7109bddd88679f573d  ./evidence/page-check.txt
+12596def10cf059895a1b8bfb2416b3c1a7810f80da8c9621373c0936cdaa17d  ./evidence/run-witness.sh
+235113404883ff5355b741e14b997507d4342c40c2471be15dc016ac438a82ab  ./evidence/share-card.txt
+f3c6497e85142b4d2aae4368398b6020cb80ba029df30882750ea66c3ae13b28  ./evidence/source-check.txt
+21c2b1976205aedd8fbdc137ae628cd64687f7757a27dbd059936177e71e7152  ./evidence/source-metadata.json
+cbcf2b73c1909d07f9ff3a7927532708ccea956864dd1405eeb60e5b904266e7  ./evidence/witness-output.txt
+cfb82e242864d71515d138f63bc242727225a42ddac001fbcfb5b5416c7af552  ./evidence/witness.py
+28e437a0552aa436ceca287fdb23cb7c586b7c2db2b0720e3775f0a4cac68994  ./evidence/word-counts.json
