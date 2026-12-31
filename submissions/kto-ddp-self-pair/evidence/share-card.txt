@@ -1,0 +1,7 @@
+KTO 分布式微批为 1 时把 KL 交叉样本配成自身
+KTO 用别的输入配来的输出估计参考点 KL，论文要求配对索引 i≠j。HALOs 官方加载器却只检查“微批大小×进程数”大于 1。两进程、每进程微批 1 时，单进程批次仍只有一条，`indices=[0]`，于是 x0 配 y0。标准库 AST 实跑显示，微批 2 会交叉配 y1/y0，微批 1 则自配。它会改变 KL 参考点估计，不能据此推断论文所有实验都受影响。
+原说法 · 论文 v2 §4.1（PDF 第 6 页 KL Estimate 段）明确用同批中不对应的 yj 估计 KL，要求 i≠j。HALOs 的注释也说要取后继样本，并在第 465 行用 `microbatch_size * num_processes <= 1` 作为唯一拒绝条件。
+动手核对 · 执行 `python3 evidence/reproduce_kto_pair.py --upstream "$HALOS_ROOT/train/dataloader.py"`。脚本先验 SHA-256，再 AST 执行 `__init__` 守卫和 `__iter__`。比较微批 2/进程 1 与微批 1/进程 2 的 KL 调用，并跑 `num_skip=1`。
+核对结果 · 实测固定提交 `4831988` 的文件哈希为 `f98dd9…648a`。正常批次调用 `(x0,y1),(x1,y0)`，分布式反例调用 `(x0,y0)`，跳过分支不产出。反例满足官方守卫，却违反 i≠j。
+证据边界 · 这证明了数据加载器在该合法配置下的确定性错误，不证明论文报告的每个成绩都因此改变。若实际运行始终让每进程微批大于 1，分支不会触发。还需固定训练配置统计该分支占比并重算 KL 与下游指标。
+来源定位 · 论文 [arXiv:2402.01306v2](https://arxiv.org/abs/2402.01306v2) v2，PDF 第 5–6 页 §4.1（式（7）在第 5 页，KL Estimate 段在第 6 页）。代码 [HALOs train/dataloader.py](https://github.com/ContextualAI/HALOs/blob/4831988636b4cbc1c30c0bce78df568cf0f8103b/train/dataloader.py#L465-L555) 固定提交 `4831988636b4cbc1c30c0bce78df568cf0f8103b`，第 465、547–555 行。附件脚本只读 `--upstream` 文件并先验哈希。
