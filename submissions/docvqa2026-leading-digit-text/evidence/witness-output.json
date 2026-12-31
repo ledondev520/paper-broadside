@@ -1,0 +1,186 @@
+{
+  "upstream_sha256": "3081f538386e76a79de27af30de18cee36a48188a0832c3e858359a11d404ea1",
+  "case_count": 14,
+  "control_case_count": 13,
+  "control_failures": [],
+  "confirmed_findings": [
+    {
+      "name": "leading_digit_text_false_negative",
+      "raw_prediction": "FINAL ANSWER: 2024 report",
+      "ground_truth": "2024 reports",
+      "expected": true,
+      "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
+      "finding": true,
+      "actual": false,
+      "extracted": "2024 report",
+      "pass": false
+    }
+  ],
+  "leading_digit_text": {
+    "name": "leading_digit_text_false_negative",
+    "raw_prediction": "FINAL ANSWER: 2024 report",
+    "ground_truth": "2024 reports",
+    "expected": true,
+    "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
+    "finding": true,
+    "actual": false,
+    "extracted": "2024 report",
+    "pass": false
+  },
+  "all_cases": [
+    {
+      "name": "strict_numeric_match",
+      "raw_prediction": "FINAL ANSWER: 50 kg",
+      "ground_truth": "50 kg",
+      "expected": true,
+      "reason": "numeric value and unit are identical",
+      "finding": false,
+      "actual": true,
+      "extracted": "50 kg",
+      "pass": true
+    },
+    {
+      "name": "strict_numeric_unit_mismatch",
+      "raw_prediction": "FINAL ANSWER: 50 g",
+      "ground_truth": "50 kg",
+      "expected": false,
+      "reason": "numeric value matches but unit does not",
+      "finding": false,
+      "actual": false,
+      "extracted": "50 g",
+      "pass": true
+    },
+    {
+      "name": "date_match",
+      "raw_prediction": "FINAL ANSWER: 2024-01-01",
+      "ground_truth": "Jan 1 2024",
+      "expected": true,
+      "reason": "same calendar date after normalization",
+      "finding": false,
+      "actual": true,
+      "extracted": "2024-01-01",
+      "pass": true
+    },
+    {
+      "name": "date_mismatch",
+      "raw_prediction": "FINAL ANSWER: 2024-01-02",
+      "ground_truth": "Jan 1 2024",
+      "expected": false,
+      "reason": "different calendar dates",
+      "finding": false,
+      "actual": false,
+      "extracted": "2024-01-02",
+      "pass": true
+    },
+    {
+      "name": "version_exact",
+      "raw_prediction": "FINAL ANSWER: 1.2.3",
+      "ground_truth": "1.2.3",
+      "expected": true,
+      "reason": "identical version-like strings",
+      "finding": false,
+      "actual": true,
+      "extracted": "1.2.3",
+      "pass": true
+    },
+    {
+      "name": "version_mismatch",
+      "raw_prediction": "FINAL ANSWER: 1.2.4",
+      "ground_truth": "1.2.3",
+      "expected": false,
+      "reason": "different version-like strings",
+      "finding": false,
+      "actual": false,
+      "extracted": "1.2.4",
+      "pass": true
+    },
+    {
+      "name": "relaxed_text_match",
+      "raw_prediction": "FINAL ANSWER: Macadam & Gravel",
+      "ground_truth": "macadam gravel",
+      "expected": true,
+      "reason": "punctuation and case normalization leave identical text",
+      "finding": false,
+      "actual": true,
+      "extracted": "Macadam & Gravel",
+      "pass": true
+    },
+    {
+      "name": "leading_digit_text_false_negative",
+      "raw_prediction": "FINAL ANSWER: 2024 report",
+      "ground_truth": "2024 reports",
+      "expected": true,
+      "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
+      "finding": true,
+      "actual": false,
+      "extracted": "2024 report",
+      "pass": false
+    },
+    {
+      "name": "multiple_ground_truth_variants",
+      "raw_prediction": "FINAL ANSWER: macadam gravel",
+      "ground_truth": "['macadam & gravel', 'macadam gravel']",
+      "expected": true,
+      "reason": "the best textual candidate is an exact match",
+      "finding": false,
+      "actual": true,
+      "extracted": "macadam gravel",
+      "pass": true
+    },
+    {
+      "name": "malformed_ground_truth_literal",
+      "raw_prediction": "FINAL ANSWER: answer",
+      "ground_truth": "['answer'",
+      "expected": true,
+      "reason": "literal parsing falls back to the raw ground-truth string",
+      "finding": false,
+      "actual": true,
+      "extracted": "answer",
+      "pass": true
+    },
+    {
+      "name": "empty_answer",
+      "raw_prediction": "FINAL ANSWER: ",
+      "ground_truth": "",
+      "expected": true,
+      "reason": "both normalized strings are empty and ANLS is one",
+      "finding": false,
+      "actual": true,
+      "extracted": "",
+      "pass": true
+    },
+    {
+      "name": "missing_marker",
+      "raw_prediction": "answer without marker",
+      "ground_truth": "answer without marker",
+      "expected": false,
+      "reason": "the required extraction tag is absent",
+      "finding": false,
+      "actual": false,
+      "extracted": "answer without marker",
+      "pass": true
+    },
+    {
+      "name": "non_string_prediction",
+      "raw_prediction": 123,
+      "ground_truth": "123",
+      "expected": false,
+      "reason": "non-string prediction is converted, then has no extraction tag",
+      "finding": false,
+      "actual": false,
+      "extracted": "123",
+      "pass": true
+    },
+    {
+      "name": "invalid_date_falls_through",
+      "raw_prediction": "FINAL ANSWER: not a date",
+      "ground_truth": "not a date",
+      "expected": true,
+      "reason": "date parser raises and relaxed text matching handles the text",
+      "finding": false,
+      "actual": true,
+      "extracted": "not a date",
+      "pass": true
+    }
+  ]
+}
