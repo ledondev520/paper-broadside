@@ -1,0 +1,11 @@
+README section length check using len(body.strip())
+一句话标题: 34/50 PASS
+一分钟读懂: 235/240 PASS
+原说法: 103/180 PASS
+动手核对: 120/200 PASS
+核对结果: 108/180 PASS
+证据边界: 120/180 PASS
+来源定位: 340/400 PASS
+调查记录: 1321 PASS
+动手核对 fenced-code count: 0 PASS
+attachment manifest entries present: 6/6 PASS
