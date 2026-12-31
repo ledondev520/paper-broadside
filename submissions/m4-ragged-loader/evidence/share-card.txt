@@ -1,0 +1,7 @@
+TimesNet 的 M4 加载器遇到不等长序列就崩溃
+TimesNet 论文把 M4 作为六个短期预测子集并报告结果。当前 Time-Series-Library 主干在 Dataset_M4 中把清理 NaN 后的每条序列直接交给 np.array。M4 序列长度不同，NumPy 会抛 ValueError，官方 M4 脚本因此无法开始评测。上游 PR #857 只加 dtype=object，AST 见证已复现主干失败，修复版保留两条不等长序列。
+原说法 · TimesNet v3 第 6 页 Table 1 把 M4 列为短期预测基准，说明它含六个子集和不同频率的 100,000 条序列。第 7 页 Table 3 报告 TimesNet 的 M4 结果并称其在该任务表现最好。第 14 页列出六个 M4 子集。
+动手核对 · 从当前主干和 PR #857 修复提交取同一 `Dataset_M4.__read_data__` 方法，用标准库 AST 执行。给 M4 风格的两条长度分别为 2、3 的序列，主干分支记录异常，修复分支记录序列数、长度和源码哈希。再检查 `training_values` 的 `np.array` 调用是否带 `dtype=object`。
+核对结果 · 当前主干第 364–366 行没有 object dtype，见证稳定抛出 ValueError。修复提交同一位置带 `dtype=object`，成功保留 2 条长度为 2、3 的序列。问题会在加载阶段阻断 M4 评测，不是分数小数误差。
+证据边界 · 见证使用两条合成的 M4 风格不等长序列，证明触发条件和修复差异，未下载 100,000 条原始数据，也未重训 TimesNet。PR #857 截至核查时仍未合并，所以当前主干仍受影响。不能据此改写论文表 3 的数值。
+来源定位 · 论文固定版 https://arxiv.org/pdf/2210.02186v3  第 6、7、14 页；当前主干文件 https://github.com/thuml/Time-Series-Library/blob/6e01110dba954b293e5864b9aef79194a5d780f3/data_provider/data_loader.py#L358-L368 修复提交 https://github.com/thuml/Time-Series-Library/commit/e32e4d6229d5a3a7aedd64d9669027b2cc788524 上游 PR https://github.com/thuml/Time-Series-Library/pull/857
