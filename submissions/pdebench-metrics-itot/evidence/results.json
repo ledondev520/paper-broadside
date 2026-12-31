@@ -1,0 +1,18 @@
+{
+  "license": "CC BY 4.0 via DATA-LICENSE.md",
+  "claim": "metrics() divides accumulated metrics by the final enumerate index",
+  "upstream_commit": "4ff3e3a4aa1561721b5571fa3a048a0a463e0568",
+  "source_sha256": "f2ffecdc9d25cec2f2095368b7cff3c12cd665f8eba4e35721961bb5007f89dd",
+  "controlled_metric_per_batch": 1.0,
+  "runs": [
+    {"mode": "FNO", "batches": 0, "observed": "UnboundLocalError", "expected_mean": null},
+    {"mode": "FNO", "batches": 1, "observed": "ZeroDivisionError", "expected_mean": 1.0},
+    {"mode": "FNO", "batches": 2, "observed_first_metric": 2.0, "expected_mean": 1.0},
+    {"mode": "FNO", "batches": 3, "observed_first_metric": 1.5, "expected_mean": 1.0},
+    {"mode": "Unet", "batches": 0, "observed": "UnboundLocalError", "expected_mean": null},
+    {"mode": "Unet", "batches": 1, "observed": "ZeroDivisionError", "expected_mean": 1.0},
+    {"mode": "Unet", "batches": 2, "observed_first_metric": 2.0, "expected_mean": 1.0},
+    {"mode": "Unet", "batches": 3, "observed_first_metric": 1.5, "expected_mean": 1.0},
+    {"mode": "PINN", "batches": 0, "observed": "NotImplementedError intentional skip"}
+  ]
+}
