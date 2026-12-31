@@ -1,0 +1,9 @@
+一句话标题: 29 <= 50
+一分钟读懂: 231 <= 240
+原说法: 117 <= 180
+动手核对: 158 <= 200
+核对结果: 162 <= 180
+证据边界: 111 <= 180
+来源定位: 321 <= 400
+调查记录: 2338
+PASS: section order, limits, sensitive path scan, disclosure, and attachment list
