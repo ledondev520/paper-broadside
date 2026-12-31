@@ -1,0 +1,7 @@
+LiveCodeBench 代码执行评分漏掉输入回显候选
+LiveCodeBench 要模型看一段程序和输入，写出程序输出。论文说只有执行断言 `assert f(input)==答案` 通过才算对。固定代码却先检查“输入文本是否出现在答案里”，命中就跳过执行，也没有补一个失败结果。两次采样中，一份正确答案 `2` 和一份错误回显 `1` 会只留下 `[True]`，Pass@1 从应有的 50% 变成 100%。这只证明评分器漏计候选，不推算论文榜单变化。
+原说法 · 论文第 6 页称，Code Execution 给出函数和测试输入，模型预测输出；只有 `assert f(input) == generated output` 通过才算正确。第 9 页把 Pass@1 说明为每题候选答案中正确结果的比例。
+动手核对 · 运行如下。`PYTHONDONTWRITEBYTECODE=1 python evidence/witness.py --upstream <clone>/.../compute_code_execution_metrics.py --output evidence/witness-output.json`。脚本校验 SHA-256，对照输入 `1`、期望 `2`、候选 `["2","1"]`。
+核对结果 · AST 实跑得到实际 `[True]`，逐候选应为 `[True, False]`，对应 Pass@1 为 100% 与 50%。正常正确、正常错误、全候选跳过、空候选和空输入边界也已覆盖。原因是第 12–13 行对命中输入的候选执行 `pass`，第 17–18 行只在全部候选都跳过时补失败值。
+证据边界 · 实跑的是固定评分函数和一个无第三方依赖的最小 Python 函数，执行器用标准库子进程模拟真实断言检查。没有重跑 479 个样本、模型生成或论文表格，因此不能声称榜单、排名或具体模型分数已经改变。空输入是边界反例，说明该过滤还会误伤本应正确的输出。
+来源定位 · 论文固定版 [arXiv:2403.07974v2](https://arxiv.org/pdf/2403.07974v2) 第 3、6、9 页。代码固定提交 [28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24](https://github.com/LiveCodeBench/LiveCodeBench/tree/28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24) 的 `lcb_runner/evaluation/compute_code_execution_metrics.py` 第 7–19、43–48 行。
