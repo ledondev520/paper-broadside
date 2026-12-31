@@ -1,0 +1,7 @@
+TimeMixer 的 MAPE 少乘 100，还把大于 500% 的误差清零
+TimeMixer 用多尺度混合预测交通、天气等序列。论文 v1 第 13 页把 MAPE 写成百分比平均值。固定代码第 26–29 行先算相对误差，却不乘 100，并把误差大于 5 的项改成 0。见证脚本实测 pred=2、true=1 得 1，而公式是 100；pred=7、true=1 得 0，而公式是 600。该函数被 PEMS 长期预测测试写入 mape 字段，读数和大误差都会被改变。这里核对的是函数，不推断论文主表已因此重跑。
+原说法 · 论文 arXiv:2405.14616v1 第 13 页说明 PEMS 短期预测使用 MAE、MAPE、RMSE，并把 MAPE 定义为 100/F 乘以各时间点绝对百分比误差的总和。该页没有写裁剪规则。
+动手核对 · 先从固定提交下载 `utils/metrics.py`，再运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <UPSTREAM_PATH>`。查看 `evidence/witness-output.json`，比较精确命中、普通误差、500% 边界和超过边界四个案例。
+核对结果 · 标准库 AST 见证实际执行了固定函数。pred=2、true=1 返回 1，论文公式为 100。pred=6、true=1 保留 5，pred=7、true=1 却返回 0，论文公式为 600。零真实值还出现未说明的 NaN 或静默 0。
+证据边界 · 证据确定了函数和论文口径不一致，也确定 PEMS 测试会写出该值。没有重跑完整数据集、重算论文表格或推断排行榜变化。若作者另有未公开的显示换算或裁剪约定，需要固定配置或更正说明来区分。
+来源定位 · https://arxiv.org/pdf/2405.14616v1 第 1 页版本标记和第 13 页 Metric details。https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/utils/metrics.py#L26-L29 固定提交第 26–29 行。https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/exp/exp_long_term_forecasting.py#L333-L350 第 333–350 行。
