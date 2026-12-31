@@ -1,0 +1,7 @@
+类条件采样忽略 generator，重复生成不稳定
+《Consistency Models》把随机噪声注入多步采样，Diffusers 文档又承诺 generator 使生成确定。当前类条件管线省略 class_labels 时，另用全局 torch.randint，generator 没传入。固定批量和同种子对照中，旧版标签每次不同，修复 PR 版本一致。发现限于这条标签采样路径，未外推论文主表。
+原说法 · 论文 v1 第4页 Algorithm 1 规定每轮从高斯分布抽随机噪声。Diffusers 管线参数说明写明 generator 用于使生成确定。类条件模型未给 class_labels 时，随机类别标签也是采样状态，应与其他随机源共用 generator。
+动手核对 · 固定 batch_size=4，给两次调用分别创建相同种子的 generator，省略 class_labels。运行 evidence/witness.py，让它在线校验旧提交与 PR head 的 SHA，用 AST 只执行 prepare_class_labels；再用显式 [3] 作正常对照。
+核对结果 · 旧提交的两次标签为 [0,1,1,6] 和 [6,7,7,4]；显式 [3] 对照相同。修复提交把 generator 传给 torch.randint，两次均为 [0,4,1,6]。这是标签路径的确定性差异，后续条件 UNet 会接收不同标签。
+证据边界 · 结论只覆盖 class_labels=None 的类条件路径，不证明论文公式或所有 Diffusers 管线有误。见证用标准库假 RNG，没有完整 UNet 图像重跑。Issue #13643 与 PR #13679 均标为 CONTRIBUTOR，PR 仍 open，不能当作维护者确认。
+来源定位 · [论文](https://arxiv.org/pdf/2303.01469v1) v1 p.4 Algorithm 1；[旧代码](https://github.com/huggingface/diffusers/blob/a3159a1/src/diffusers/pipelines/consistency_models/pipeline_consistency_models.py#L132-L146) a3159a1，含目标函数与调用方 L245；[修复 PR](https://github.com/huggingface/diffusers/pull/13679) open，head 40ce4fd。完整 SHA、哈希见附件。
