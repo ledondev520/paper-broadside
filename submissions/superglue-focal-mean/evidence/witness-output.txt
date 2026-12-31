@@ -1,0 +1,7 @@
+source_sha256=6563520230a07e62a3332e7b3aba605caa238383b6d38a03bec88ec6b13f5b60
+normal_code_threshold=0.002000000000
+normal_expected_threshold=0.002000000000
+trigger_code_threshold=0.002000000000
+trigger_expected_threshold=0.002666666667
+trigger_absolute_delta=0.000666666667
+result=normal_equal_and_anisotropic_trigger_differs
