@@ -1,0 +1,7 @@
+LiveBench Zebra 评分把“10”当成“1”
+LiveBench 论文把答案评分描述为客观真值。固定 v1-final 的 Zebra 评分器逐项判断完整相等或无边界包含。公开四项题的一项真值以数字 1 开头时，输出 10 加上其余三项正确，见证脚本得到整题 1.0；单项真值为 2 时输出 20 也通过。论文没有说明数字前缀可以替代完整答案。这里只复核评分器，未重算排行榜。
+原说法 · 论文摘要称 LiveBench 按客观 ground truth 自动评分。Zebra Puzzles 要求返回单个词，题目由唯一解生成。按这个口径，数值答案应按完整词项匹配。
+动手核对 · 先设四项真值为 `1, alpha, beta, gamma`，提交 `<solution>10, alpha, beta, gamma</solution>`。再设单项真值为 `2`，提交 `<solution>20</solution>`。按完整项比较，两次都应判错。
+核对结果 · 固定 commit 的真实函数两次都返回 1.0，正常全对对照也返回 1.0。第 115 行的无边界包含把数字前缀当成命中，错误项会被计对，甚至整题满分。
+证据边界 · 若任务明确允许前缀匹配或数字后缀表达单位，结论需重审。当前论文示例要求单词，代码也未限定这种宽松规则。见证只覆盖解析分支，未重算模型排行榜和全量题目。
+来源定位 · 论文 https://arxiv.org/pdf/2406.19314v2，v2，摘要第 1 页、Zebra Puzzles 第 4 页、生成说明第 27 页。代码 https://raw.githubusercontent.com/livebench/LiveBench/1d1006a0d10ece52c2e706f8a208a659b5bbb96f/livebench/process_results/reasoning/zebra_puzzle/utils.py，commit 1d1006a0d10ece52c2e706f8a208a659b5bbb96f，函数第 103–122 行。公开题包版本与题型摘要见 evidence/dataset-check.txt。
