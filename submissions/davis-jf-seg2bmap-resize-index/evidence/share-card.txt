@@ -1,0 +1,7 @@
+DAVIS 评测器缩放边界图索引越界
+DAVIS 用 J（区域交并比）和 F（边界匹配）评视频分割。固定评测器的 `_seg2bmap` 注释允许把边界图缩小。对源图 4×8、目标 2×4 的等比例缩放，代码把目标宽度除以源高度，还沿用 1-based 偏移，边界列 x=4 被算成 i=5，而输出合法列只有 0–3，写入会抛 IndexError。标准同尺寸路径仍可走通，所以这里证明的是缩放分支的硬缺陷，不能据此改写已发布分数。
+原说法 · 论文第 3 节把 F 定义为边界像素的匹配 F 值，并把 J 与 F 的平均作为整体指标。代码 `_seg2bmap` 的注释写明 `width`、`height` 不应大于输入尺寸，并在不同尺寸时生成目标边界图。
+动手核对 · 本目录运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <metrics.py> --out evidence/results.json`。检查 4×8→2×4 缩放中 `(y=0,x=4)` 算出的 `i` 与列界 0–3。
+核对结果 · 纯标准库 AST 见证实际提取并执行了第 175、176 行。得到 `i=5`，随后执行上游写入语句抛出 `IndexError`。同尺寸 4×8→4×8 的分支通过，说明反例针对缩放分支。
+证据边界 · 当前 DAVIS `f_measure` 默认不给 `_seg2bmap` 传缩放尺寸，常规同尺寸评测不会进入该分支。我没有用完整数据集重跑排行榜，因此不声称历史成绩已经改变。结论限于公开函数承诺的合法缩放调用不可用。
+来源定位 · 论文 https://arxiv.org/abs/1704.00675v3 ，PDF v3 第 3 页的 J、F 定义和整体均值公式。代码 https://github.com/davisvideochallenge/davis2017-evaluation/blob/ac7c43fca936f9722837b7fbd337d284ba37004b/davis2017/metrics.py#L122-L178 ，固定提交 `ac7c43fca936f9722837b7fbd337d284ba37004b`，文件 SHA-256 见 `evidence/source-check.txt`。论文下载哈希和逐页核对见 `evidence/paper-page-check.txt`。
