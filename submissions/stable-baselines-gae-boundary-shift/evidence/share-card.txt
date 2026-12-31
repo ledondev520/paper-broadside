@@ -1,0 +1,7 @@
+Stable-Baselines 的 GAE 回合边界会错移一格
+GAE 用每个动作后的奖励和下一状态价值估计优势。旧版 Stable-Baselines 在回合结束后把 done 记在当前步，却在反向计算时读取下一步的 done。于是内部回合的终止奖励会错误 bootstrap 到新回合，前一项也被提前截断。标准库 AST 见证脚本在一个三步反例中复得 [2.066, 1.300, 3.010]，旧函数给 [0.500, 4.1872, 3.010]，修复提交恢复前者。这证明局部实现错误，不单独证明论文实验成绩全部受影响。
+原说法 · 论文 v1 第 3 页式 (13) 把 GAE 写成从当前 TD 残差向后累加的 γλ 加权和，并在终止处令后续价值为零。旧代码注释称按 GAE 计算，但其 add_vtarg_and_adv 用 seg["dones"][step+1] 决定当前项是否继续。
+动手核对 · γ=.9、λ=.8，奖励[1,2,3]，价值[.5,.7,.8]，下一价值.9，第二步终止。按式(13)终止处清零，再运行 `PYTHONDONTWRITEBYTECODE=1 python3 submissions/stable-baselines-gae-boundary-shift/evidence/witness.py --upstream utils.py`，比较 advantage。
+核对结果 · 实测正常无终止对照和空段一致。三步反例的标准结果是 [2.066,1.3,3.01]，旧函数输出 [0.5,4.1872,3.01]。固定修复提交的 AST 运行与标准结果一致。
+证据边界 · 这说明固定旧提交的 GAE 边界实现有稳定反例。它不统计论文训练日志，也不能推出主表下降多少。若调用方在每个段末总把 nextvpred 置零，段末终止本身不暴露差异，但内部回合仍会触发。
+来源定位 · https://arxiv.org/pdf/1506.02438v1 论文 v1 第 3 页第 3 节式 (9)–(13)，第 4 页式 (14)。 https://github.com/hill-a/stable-baselines/blob/c68385aaa4f1362cb74f93f9f3cd6616b0fa5d1d/stable_baselines/trpo_mpi/utils.py#L122-L141 旧提交。 https://github.com/hill-a/stable-baselines/blob/0e940c791e5f625c07fb4ffa9e042aeb0288caf3/stable_baselines/trpo_mpi/utils.py#L132-L151 修复提交。
