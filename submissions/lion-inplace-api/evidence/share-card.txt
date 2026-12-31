@@ -1,0 +1,7 @@
+Lion 官方实现首步就传入无效 inplace 参数而报错
+Lion 是把梯度方向压成等幅符号更新的优化器。论文第 2 页 Program 1 只要求先取符号、加权重衰减并乘学习率。Google Research 的 PyTorch 文件在提交 c7392f2 的第 81 行给 Tensor.add_ 传入 PyTorch 签名没有的 inplace 关键字，因此首次 step 稳定抛出 TypeError。标准库见证脚本执行了该版本的真实 step，修复提交 b21d6ce 则通过。影响限于这段旧提交的 PyTorch 实现。
+原说法 · 论文《Symbolic Discovery of Optimization Algorithms》第 2 页 Program 1 给出 Lion 的更新顺序。官方仓库 c7392f2 把 inplace 当作 Tensor.add_ 参数。上游随后以 “Fix the inplace sign operation” 提交 b21d6ce 修复。
+动手核对 · 打开论文第 2 页、坏提交第 79–83 行和 PyTorch Tensor.add_ 文档。核对文档签名是否包含 inplace，再运行 `python3 evidence/witness.py`。坏提交应报告 TypeError，修复提交应报告 ok。
+核对结果 · AST 找到坏提交第 81 行的 inplace=True，见证执行真实 Lion.step 时得到带 unexpected keyword 的 TypeError。修复提交第 81 行改用 sign_ 后运行通过。两份源码哈希均匹配固定提交。
+证据边界 · 若使用接受额外关键字的自定义 Tensor 包装器，坏调用可能不报错。这里核对的是标准 PyTorch API 与官方源码，未安装 PyTorch 重跑训练，也没有量化该提交对论文表格或排名的影响。不能把运行失败延伸为论文结论造假。
+来源定位 · 论文 https://arxiv.org/abs/2302.06675v4，PDF 第 2 页 Program 1。坏版本 https://github.com/google/automl/blob/c7392f2bab3165244d1c565b66409fa11fa82367/lion/lion_pytorch.py#L79-L83，修复版本 https://github.com/google/automl/blob/b21d6ced9bc9b748e1c8ab9fdebf2c44c57e63ae/lion/lion_pytorch.py#L79-L83。PyTorch 文档 https://docs.pytorch.org/docs/stable/generated/torch.Tensor.add_.html 给出 `Tensor.add_(other, *, alpha=1)`。
