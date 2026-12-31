@@ -1,0 +1,8 @@
+Checked with curl -fsSI on 2026-12-31 UTC.
+200	https://arxiv.org/abs/2110.04126v4
+200	https://github.com/deepchem/deepchem/blob/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/gnn3d.py
+200	https://github.com/deepchem/deepchem/blob/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/torch_model.py
+200	https://github.com/deepchem/deepchem/issues/5048
+200	https://github.com/deepchem/deepchem/pull/5050
+200	https://raw.githubusercontent.com/deepchem/deepchem/455d07f3e17e880a4d980b5b0365e4a02b417e14/LICENSE (MIT, SHA-256 e93ec2f869cea11536743939feb7943e195096ea363e16298620d4622046631f)
+404	https://raw.githubusercontent.com/HannesStark/3DInfomax/5cd32629c690e119bcae8726acedefdb0aa037fc5/LICENSE (no LICENSE file at fixed commit; no license inferred)

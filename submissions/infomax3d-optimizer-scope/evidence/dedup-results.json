@@ -1,0 +1,52 @@
+{
+  "checked_at_utc": "2026-12-31T09:28:11Z",
+  "queries": [
+    "3D Infomax improves GNNs for Molecular Property Prediction",
+    "2110.04126",
+    "deepchem/deepchem",
+    "InfoMax3DModular"
+  ],
+  "local_cases": {
+    "files_scanned": 45,
+    "matches": []
+  },
+  "local_submissions": {
+    "files_scanned": 735,
+    "matches": []
+  },
+  "online_registry": {
+    "cases": 208,
+    "evidence": 237,
+    "events": 233,
+    "matches": []
+  },
+  "github_prs": {
+    "pages": 5,
+    "pulls_scanned": 483,
+    "matches": []
+  },
+  "exclusion_check": {
+    "paper_title": "3D Infomax improves GNNs for Molecular Property Prediction",
+    "arxiv_id": "2110.04126",
+    "listed_exclusion_match": false,
+    "adjacent_excluded_terms_checked": [
+      "PNA (lukecavabarrett/pna)",
+      "DeepChem",
+      "RecBole",
+      "Graph WaveNet",
+      "DCRNN",
+      "TimesNet",
+      "Informer",
+      "Autoformer",
+      "FEDformer",
+      "PatchTST",
+      "SegRNN",
+      "MMAudio",
+      "EmoBox",
+      "ASVspoof 5",
+      "Full-Duplex-Bench"
+    ],
+    "note": "The selected paper title and arXiv ID are absent from the user-provided exclusion list. DeepChem is the selected mainstream framework, not the excluded PNA repository."
+  },
+  "result": "no exact paper/arXiv/repository/core-function match in the four live/local routes; no listed-exclusion match."
+}

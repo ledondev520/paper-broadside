@@ -1,0 +1,89 @@
+{
+  "ast_exec": true,
+  "conclusion": "DeepChem default pretraining optimizer receives only model2d parameters; model3d is called by loss_func but omitted from the optimizer parameter list.",
+  "deepchem_commit": "455d07f3e17e880a4d980b5b0365e4a02b417e14",
+  "normal_finetune_control": {
+    "components": [
+      "model2d"
+    ],
+    "expected_parameters": [
+      "2d:weight",
+      "2d:bias"
+    ],
+    "optimizer_parameters": [
+      "2d:weight",
+      "2d:bias"
+    ],
+    "pass": true
+  },
+  "official_commit": "5cd32629c690e119bcae8726acedefdb0aa037fc5",
+  "official_repo_control": {
+    "optimizer_parameters": [
+      "2d:weight",
+      "2d:bias",
+      "3d:weight",
+      "3d:bias"
+    ],
+    "pass": true
+  },
+  "pretraining_trigger": {
+    "components": [
+      "model2d",
+      "model3d"
+    ],
+    "expected_parameters_if_both_components_train": [
+      "2d:weight",
+      "2d:bias",
+      "3d:weight",
+      "3d:bias"
+    ],
+    "loss_calls": [
+      "model2d",
+      "model3d"
+    ],
+    "missing_parameters": [
+      "3d:weight",
+      "3d:bias"
+    ],
+    "optimizer_parameters": [
+      "2d:weight",
+      "2d:bias"
+    ],
+    "pass": true
+  },
+  "sha256_verified": {
+    "deepchem_gnn3d.py": {
+      "bytes": 28998,
+      "sha256": "a88928cbb79375bb45cede3ea9c687b56d84dda90a4f00d76f1fe93cc64374f2",
+      "url": "https://raw.githubusercontent.com/deepchem/deepchem/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/gnn3d.py"
+    },
+    "deepchem_modular.py": {
+      "bytes": 18692,
+      "sha256": "b26129605d223a46cfff267238d44e796e1a1645f8ed4334c893f01edb7b1444",
+      "url": "https://raw.githubusercontent.com/deepchem/deepchem/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/modular.py"
+    },
+    "deepchem_torch_model.py": {
+      "bytes": 56369,
+      "sha256": "9a0dc80635f10b69126eff2ef5973dac9cf9ed4f3527c1dba1c7f8835f1b9d5d",
+      "url": "https://raw.githubusercontent.com/deepchem/deepchem/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/torch_model.py"
+    },
+    "official_trainer.py": {
+      "bytes": 5026,
+      "sha256": "419e4fa270aac22411f4dd9560925369a742bc2fc3f6bf692bc0a6e2724fd9a6",
+      "url": "https://raw.githubusercontent.com/HannesStark/3DInfomax/5cd32629c690e119bcae8726acedefdb0aa037fc5/trainer/self_supervised_trainer.py"
+    }
+  },
+  "source_ast": {
+    "build_model_return_key": "model2d",
+    "loss_func_component_calls": [
+      "model2d",
+      "model3d"
+    ],
+    "modular_init_assigns_model_and_components": [
+      "components",
+      "components",
+      "model"
+    ],
+    "optimizer_expression": "self.optimizer._create_pytorch_optimizer(self.model.parameters())"
+  }
+}

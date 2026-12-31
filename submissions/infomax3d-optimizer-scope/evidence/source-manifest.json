@@ -1,0 +1,47 @@
+{
+  "framework": {
+    "commit": "455d07f3e17e880a4d980b5b0365e4a02b417e14",
+    "files": {
+      "deepchem/models/torch_models/gnn3d.py": {
+        "lines": "542-577, 597-600",
+        "sha256": "a88928cbb79375bb45cede3ea9c687b56d84dda90a4f00d76f1fe93cc64374f2"
+      },
+      "deepchem/models/torch_models/modular.py": {
+        "lines": "82-90, 188-198, 228-231",
+        "sha256": "b26129605d223a46cfff267238d44e796e1a1645f8ed4334c893f01edb7b1444"
+      },
+      "deepchem/models/torch_models/torch_model.py": {
+        "lines": "275-285",
+        "sha256": "9a0dc80635f10b69126eff2ef5973dac9cf9ed4f3527c1dba1c7f8835f1b9d5d"
+      }
+    },
+    "repo": "deepchem/deepchem",
+    "stars_checked": 7237
+  },
+  "license_checks": {
+    "3dinfomax": {
+      "status": "404 at fixed commit, no LICENSE file found; no third-party license reissued",
+      "url": "https://raw.githubusercontent.com/HannesStark/3DInfomax/5cd32629c690e119bcae8726acedefdb0aa037fc5/LICENSE"
+    },
+    "deepchem": {
+      "bytes": 1047,
+      "license": "MIT",
+      "sha256": "e93ec2f869cea11536743939feb7943e195096ea363e16298620d4622046631f",
+      "url": "https://raw.githubusercontent.com/deepchem/deepchem/455d07f3e17e880a4d980b5b0365e4a02b417e14/LICENSE"
+    }
+  },
+  "official_control": {
+    "commit": "5cd32629c690e119bcae8726acedefdb0aa037fc5",
+    "file": "trainer/self_supervised_trainer.py",
+    "lines": "78-86",
+    "note": "The official trainer builds optimizer groups from both model and model3d named parameters.",
+    "repo": "HannesStark/3DInfomax",
+    "sha256": "419e4fa270aac22411f4dd9560925369a742bc2fc3f6bf692bc0a6e2724fd9a6"
+  },
+  "paper": {
+    "pdf_sha256": "d92616b7192bf378cd6e94e5ad604b77a7197182472dd44b9e793c0f1a414407",
+    "temporary_pdf_deleted_after_text_extraction": true,
+    "url": "https://arxiv.org/abs/2110.04126v4",
+    "version": "v4"
+  }
+}

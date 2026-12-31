@@ -1,0 +1,13 @@
+3D Infomax improves GNNs for Molecular Property Prediction
+固定版本：arXiv:2110.04126v4，PDF SHA-256 d92616b7192bf378cd6e94e5ad604b77a7197182472dd44b9e793c0f1a414407
+
+逐页核对摘要
+- PDF 第 1 页摘要称方法用 3D summary vectors 与 GNN 表示最大化互信息，并报告 QM9 八项量子性质平均 MAE 降低 22%。
+- PDF 第 4 页图 2 说明先用分子图的二维网络与构象的三维表示做预训练，再转移二维网络权重。第 4 页 §4.1 说明预训练同时有二维网络 f^a 和三维网络 f^b，损失按二者表示计算。
+- PDF 第 6 页 §5.2–§5.3 写明实验用 3D 数据预训练 PNA，batch size 为 500，再在下游任务中使用隐含三维信息。
+
+来源与许可边界
+本摘录只改写 arXiv:2110.04126v4 公开 PDF 的页码内容，保留 PDF SHA-256，不复制论文文件。DeepChem 固定提交的源码来自其仓库，提交处的 LICENSE 为 MIT，原始 SHA-256 记录在 source-manifest.json；HannesStark/3DInfomax 固定提交未发现 LICENSE 文件，因此只保留公开链接、提交和哈希，不替第三方声明许可。
+
+核查含义
+论文原始算法要求二维和三维编码器共同参与对比目标。本文不据此声称论文表格数值错误，只核对 DeepChem 适配的默认优化器是否覆盖该目标所需的两个参数集合。

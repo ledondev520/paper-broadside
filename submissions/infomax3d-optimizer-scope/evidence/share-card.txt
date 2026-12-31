@@ -1,0 +1,7 @@
+3D Infomax：DeepChem 预训练漏更新三维网络
+论文让二维分子图网络从三维构象网络学习隐含几何信息。DeepChem 固定主干的 InfoMax3DModular 在 pretraining 中同时调用二维、三维组件算损失，却只把二维组件返回给优化器。标准库 AST 见证用两个各含两项参数的无状态对照重放源码，正常微调收到二维全部参数，预训练仍只收到二维，三维参数不会被 step。官方 3DInfomax 训练器会合并两者。这里锁定的是适配实现缺陷，不把论文表格数值改写成错误。
+原说法 · 论文 v4 第 4 页图 2 与 §4.1 把二维网络 f^a 和三维网络 f^b 放进同一对比预训练目标，预训练后转移二维网络权重。DeepChem 文档将 InfoMax3DModular 标为该方法实现，并在 pretraining 分支建立 model2d、model3d。
+动手核对 · 打开固定提交的 gnn3d.py 第 566–577 行，找 build_model 返回哪个组件；再看 torch_model.py 第 281–282 行，写出优化器接收的对象。对照 gnn3d.py 第 597–600 行调用的两个组件，判断三维参数是否进入参数列表。
+核对结果 · 实际运行的 AST 见证显示，build_model() 返回 model2d，_ensure_built() 只对它调用 parameters()。只有 model2d 的回归对照通过；含 model2d、model3d 的预训练反例漏掉两项三维参数。官方训练器对照会把两者 named_parameters 合并。
+证据边界 · 这证明 DeepChem 455d07f 默认 pretraining 优化器漏项，不证明论文作者的官方实验或表格数值错误。论文官方仓库的独立 Trainer 已核到合并 model 与 model3d。若外层手工传入 variables 覆盖默认优化器，需另测；默认 fit 路径的缺陷已锁定。
+来源定位 · https://arxiv.org/abs/2110.04126v4 论文第4页图2、§4.1及第6页§5.2–5.3；https://github.com/deepchem/deepchem/blob/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/gnn3d.py 第542–577、597–600行；https://github.com/deepchem/deepchem/blob/455d07f3e17e880a4d980b5b0365e4a02b417e14/deepchem/models/torch_models/torch_model.py 第275–285行；官方对照链接见 source-manifest.json。
