@@ -1,0 +1,162 @@
+{
+  "license": "CC BY 4.0",
+  "upstream_sha256": "8a2f94ec9be49c231f9283311b38ef9abeb4c9b9cdf819245f4442efe7012f95",
+  "extracted_nodes": {
+    "threshold_lineno": 284,
+    "mask_lineno": 292,
+    "ranknum_lineno": 293,
+    "schedule_lineno": 185
+  },
+  "cases": [
+    {
+      "case": "normal-distinct",
+      "scores": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "target_rank": 2,
+      "threshold": 2,
+      "masked_values": [
+        0.0,
+        0.0,
+        3,
+        4
+      ],
+      "actual_rank": 2,
+      "expected_top_k_rank": 2,
+      "passes_exact_budget": true
+    },
+    {
+      "case": "tie-at-cut",
+      "scores": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "target_rank": 2,
+      "threshold": 2,
+      "masked_values": [
+        0.0,
+        0.0,
+        0.0,
+        3
+      ],
+      "actual_rank": 1,
+      "expected_top_k_rank": 2,
+      "passes_exact_budget": false
+    },
+    {
+      "case": "all-tie",
+      "scores": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "target_rank": 2,
+      "threshold": 0,
+      "masked_values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual_rank": 0,
+      "expected_top_k_rank": 2,
+      "passes_exact_budget": false
+    },
+    {
+      "case": "keep-one",
+      "scores": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "target_rank": 1,
+      "threshold": 3,
+      "masked_values": [
+        0.0,
+        0.0,
+        0.0,
+        4
+      ],
+      "actual_rank": 1,
+      "expected_top_k_rank": 1,
+      "passes_exact_budget": true
+    },
+    {
+      "case": "keep-none",
+      "scores": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "target_rank": 0,
+      "threshold": 4,
+      "masked_values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actual_rank": 0,
+      "expected_top_k_rank": 0,
+      "passes_exact_budget": true
+    },
+    {
+      "case": "invalid-keep-all-expression",
+      "target_rank": 4,
+      "expected_exception": "k=0 is invalid in upstream kthvalue expression",
+      "observed_exception": "ValueError: kthvalue k=0 out of range for N=4"
+    }
+  ],
+  "schedule_boundary_cases": [
+    {
+      "step": 0,
+      "result": [
+        4,
+        false
+      ]
+    },
+    {
+      "step": 2,
+      "result": [
+        4,
+        false
+      ]
+    },
+    {
+      "step": 3,
+      "result": [
+        3,
+        false
+      ]
+    },
+    {
+      "step": 8,
+      "result": [
+        2,
+        true
+      ]
+    },
+    {
+      "step": 9,
+      "result": [
+        2,
+        true
+      ]
+    },
+    {
+      "step": 10,
+      "result": [
+        2,
+        true
+      ]
+    }
+  ]
+}

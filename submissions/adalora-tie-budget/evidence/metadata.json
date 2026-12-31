@@ -1,0 +1,9 @@
+{
+  "license": "CC BY 4.0",
+  "slug": "adalora-tie-budget",
+  "title": "AdaLoRA 阈值并列时预算低于目标秩",
+  "direction": ["PEFT", "量化剪枝", "优化器"],
+  "paper": "arXiv:2303.10512v1",
+  "code_commit": "d10f5ebee16c478fa2f41a44a237b38e8c9b0338",
+  "finding": "threshold ties are all masked by <=, so top-b can retain fewer than b singular values"
+}
