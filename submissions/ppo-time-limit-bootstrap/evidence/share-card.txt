@@ -1,0 +1,7 @@
+时间上限被当成终止，PPO 的 GAE 少了 bootstrap
+这项研究提出一种让策略更新更稳的强化学习方法。训练环境到达最大步数时，通常只是截断，还应从最后状态估值继续计算。固定提交的公开实现及其 TimeLimit 路径把这类返回标成 `done=True`，而 GAE 只看这个标志。最小复算中，奖励为 1、折扣为 0.99、末状态估值为 100 时，正常延续得到 100，真终止得到 1，时间截断也得到 1。代码路径的差异已实测，论文全量成绩没有重跑。
+原说法 · 论文 v2 第 5 页的式 (10)–(12) 用固定长度 T 步片段的末状态价值 `V(s_T)` 计算截断优势估计；仅对真终止把下一状态项置零、时间截断保留 bootstrap 是本次核查的对照规则。
+动手核对 · 在固定提交上运行 `python3 evidence/verify.py --upstream <UPSTREAM_ROOT>`。先看最大步数前后 wrapper 的 `done` 与 `TimeLimit.truncated`，再比较奖励 1、`γ=0.99`、`V(s_T)=100` 的正常延续、真终止和时间截断三行。
+核对结果 · 标准库见证脚本先校验六个文件的 SHA-256，再动态执行上游 `TimeLimit.step` 和 AST 抽出的 GAE 循环，并检查 `gym.make`、Retro TimeLimit 和 Gym 版本约束的入口。时间截断返回 `done=True`，代码回报为 1，bootstrap 对照为 100；正常延续和真终止分别为 100 与 1。
+证据边界 · 这是固定代码路径和合成输入的可复现实验，不能直接改写论文表格或宣称榜单变化。论文实验的历史环境封装、任务终止协议和日志尚未逐项重跑。若外部封装已把截断恢复为非终止，影响会不同。
+来源定位 · https://arxiv.org/pdf/1707.06347v2 论文 v2 PDF 第 5 页，式 (10)–(12)；https://github.com/openai/baselines/tree/ea25b9e8b234e6ee1bca43083f8f3cf974143998 固定提交；`baselines/common/wrappers.py` 第 9–15 行、`baselines/ppo2/runner.py` 第 38–65 行、`baselines/common/vec_env/dummy_vec_env.py` 第 51–56 行。见证文件与哈希在 `evidence/`。
