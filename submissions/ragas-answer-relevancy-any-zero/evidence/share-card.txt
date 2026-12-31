@@ -1,0 +1,7 @@
+RAGAS 旧版把一次非承诺采样误判成整题零分
+这篇论文用生成问题与原问题的余弦相似度平均值衡量回答是否切题。RAGAS 官方仓库旧提交还让语言模型标记每个生成问题是否“非承诺”。构造三个相似度都为 0.8、只有中间一个标记为非承诺的输入，旧代码把整题乘成 0；同一输入在合并修复提交中为 0.8。纯标准库 AST witness 实际执行了两个固定提交。这里证明的是评分函数的局部差异，不代表论文主表已改变。
+原说法 · 论文第 3 页公式 (1) 将 Answer Relevance 定义为 n 个相似度的算术平均。仓库旧版的文档也写明先生成 n 个问题，再取余弦相似度均值。
+动手核对 · 打开旧版与修复版的 `_calculate_score`，给三个生成问题的相似度 `[0.8,0.8,0.8]`，非承诺标记依次设为 `[0,1,0]`。先判断旧版的 `any` 会不会改变均值，再运行 `python3 evidence/witness.py`。
+核对结果 · 实测 AST 提取的旧提交输出 `mixed_one_noncommittal=0.0`，修复提交输出约 `0.8`。三个标记全为 0 时两版约 0.8，全为 1 时两版为 0。差异只由 `any` 改成 `all` 造成。
+证据边界 · 这是一条确定性的评分器反例，未重跑论文的 WikiEval 或证明历史实验受影响。旧版输出中混合标记的比例未知，LLM、提示词和 strictness 都可能改变出现频率。要估计实际影响，还需保存旧版本评测日志并统计该分支命中数。
+来源定位 · 论文 v2：https://arxiv.org/abs/2309.15217v2 PDF 第 3 页 §3 “Answer relevance”、公式 (1)。旧版：https://github.com/vibrantlabsai/ragas/blob/8b943a778cea56fdd1df7d3e44dff207a21e68bf/src/ragas/metrics/_answer_relevance.py#L114-L129；修复版：https://github.com/vibrantlabsai/ragas/blob/4026f4fa4094674433b182e57a7c112ab617e7db/src/ragas/metrics/_answer_relevance.py#L114-L129。

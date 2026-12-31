@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "all_noncommittal": 0.0,
+    "mixed_one_noncommittal": "old=0.0, fixed=0.8",
+    "normal_all_committal": 0.8
+  },
+  "fixed_commit": "4026f4fa4094674433b182e57a7c112ab617e7db",
+  "fixed_result": {
+    "all_noncommittal": 0.0,
+    "mixed_one_noncommittal": 0.8000000000000002,
+    "normal_all_committal": 0.8000000000000002
+  },
+  "fixed_source_sha256": "f7d515ec78522ab48d5aa3212e875e15e1fb3163bae7c0f31637262fd3ef3c25",
+  "old_commit": "8b943a778cea56fdd1df7d3e44dff207a21e68bf",
+  "old_result": {
+    "all_noncommittal": 0.0,
+    "mixed_one_noncommittal": 0.0,
+    "normal_all_committal": 0.8000000000000002
+  },
+  "old_source_sha256": "3ddf553c76e59b23577b51751cb330c08c1d29ce2294b26801b1cc202eee4c7d"
+}
