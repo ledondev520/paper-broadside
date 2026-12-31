@@ -1,0 +1,7 @@
+官方程序合成评分器把语言键先转小写，随后用原标签索引，任意通过样例都会崩溃。
+CodeScope 用可执行测试评估大模型写代码的能力，程序合成部分覆盖 14 种语言。官方数据保存的标签是 `C++`、`Python` 等混合大小写字符串。评分器初始化时把标签变成 `c++`、`python`，遇到测试全通过的记录却直接拿原标签查表，所以第一条 `C++` 通过记录就抛出 `KeyError`。固定版本的标准库见证脚本实测 14 种标签全部触发，失败记录和全小写控制组正常。它证明公开评分入口会中止，不能单凭这一点改写论文已发表分数。
+原说法 · 论文 v3 第 6 页称程序合成采用 Pass@k，并在第 8 页 Table 4 报告 Pass@5。项目 README 给出执行后运行 `score_program_synthesis.py` 的评分步骤，评分器应按语言和难度输出统计。
+动手核对 · 保留 `lang_cluster` 为 `C++` 的通过记录，运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <score_program_synthesis.py>`，对比 `C++` 与小写 `c++` 是否抛 `KeyError`。
+核对结果 · 实测固定 commit 的真实函数时，`C++` 通过记录得到 `KeyError("C++")`，其余 13 个官方标签同样触发。`c++` 控制组得到 Easy 1，`C++` 失败记录得到 Easy 0。1500、1501、2700、2701 四个难度边界、重复题号、Perl/D/Delphi 附件分支和空文件均按代码继续运行。
+证据边界 · 证据确定公开评分函数对官方混合大小写输出不能完成统计。它没有证明历史表格一定调用了这份脚本，内部包装器若事先统一转小写即可绕过。要判断已发表数值是否受影响，还需作者提供实际运行入口、日志或修复提交。
+来源定位 · 论文固定版 https://arxiv.org/abs/2311.08588v3 第 5–6 页 §3.2、第 8 页 Table 4。代码固定 commit https://github.com/WeixiangYAN/CodeScope/blob/148e7e9b9a9a362953c321fce09497d7492116c0/program_synthesis/evaluator/score_program_synthesis.py#L6-L22 （`score_program_synthesis.py:6–64`、`run_execeval.py:7–46`）。
