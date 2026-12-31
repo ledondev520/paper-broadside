@@ -1,0 +1,7 @@
+SASRec 评测负采样会把目标和验证项抽成负样本
+SASRec 按“100 个随机负样本 + 1 个真实目标”排序计算 Hit@10 与 NDCG@10，测试输入已含验证项。官方 `util.py` 的 `evaluate` 与 `evaluate_valid` 只把 `train[u]` 和 0 放入 `rated`，既未排除目标项和验证项，也未在循环内去重。结果目标项、验证项与重复项均可混入 100 个负样本。标准库 AST 见证已复现该缺陷，但不能单凭此代码推算表 III 变动。
+原说法 · 论文 v1 第 6 页 §IV-A 把用户最后两步分作测试与验证，并注明测试输入序列包含训练与验证动作；第 7 页 §IV-D 规定每名用户随机采样 100 个负样本，与真实目标共 101 项排序计算 Hit@10 和 NDCG@10。
+动手核对 · 固定 `kang205/SASRec` 主干 `util.py`，运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <util.py>`。见证校验源码哈希后，用 AST 直跑 `evaluate` 与 `evaluate_valid`，对比纯净对照和抽中目标、验证或重复项的反例。
+核对结果 · 纯净对照含 101 互异候选，Hit@10=0，训练项被拒。`evaluate` 抽中 `test[u][0]` 替掉高分负样本时，唯一候选减为 100，Hit@10 升至 1.0、NDCG@10 为 0.289065；抽中 `seq` 内 `valid[u][0]` 亦放行，把 9 强敌对照压成 0。`evaluate_valid` 与重复抽样同现。
+证据边界 · 这证明 `util.py` 评测负采样未排除目标项、验证项及重复样本，未重训模型或用原始数据与随机种子复算表 III，因此不宣称历史主表排名必然改变。对表 II 中最稠密的 MovieLens-1M（3,416 项），解析估算仅体现平均碰概率，真实影响取决于模型分差与用户长度分布。
+来源定位 · 论文 https://arxiv.org/pdf/1808.09781v1 v1 第 6 页 §IV-A 与 Table II、第 7 页 §IV-D。官方仓库 https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/util.py 第 55–75 行（`evaluate`）与第 101–120 行（`evaluate_valid`），调用入口见同提交 `main.py` 第 71–72 行。版本、行页定位与 SHA-256 见 `evidence/source-metadata.json`。
