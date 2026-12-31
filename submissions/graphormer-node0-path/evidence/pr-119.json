@@ -1,0 +1,11 @@
+{
+  "number": 119,
+  "title": "Bugfix: Stop Floyd-Warshall algorithm dropping node 0 from paths",
+  "state": "closed",
+  "merged": true,
+  "merge_commit_sha": "567c8e07aa5df0d902aaee27288ea5fb611e0ba4",
+  "html_url": "https://github.com/microsoft/Graphormer/pull/119",
+  "body": "The current Floyd-Warshall path-finding algorithm uses 0 as padding, but 0 is also a valid node index. This causes a bug where paths returned from `get_all_edges` will never contain node 0, and instead will be short.\r\nE.g. a path that should go [3, 2, 0, 5, 6] will instead return a shorter path [3, 2, 5, 6], meaning that some of the edge features are fetched incorrectly.\r\n",
+  "author_association": "CONTRIBUTOR",
+  "user_login": "jndean"
+}

@@ -1,0 +1,7 @@
+Four-route real-time duplicate check, 2026-12-31 UTC
+- Local data/cases: 45 files scanned, no Graphormer/Floyd/shortest-path/node-0 hit.
+- Local submissions: 203 files scanned, no Graphormer/Floyd/shortest-path/node-0 hit.
+- Online registry.json: parsed JSON, 208 cases, no title/identifier/repository/core-function hit.
+- gh api --paginate --slurp repos/stlin256/paper-broadside/pulls?state=all&per_page=100: parsed 484 PR records, no title/body hit.
+- Explicit excluded-list check: Graphormer and this claim are absent from the supplied 93+ exclusion list.
+- No registry or PR JSON was copied into the evidence directory.

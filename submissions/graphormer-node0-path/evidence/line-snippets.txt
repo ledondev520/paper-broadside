@@ -1,0 +1,30 @@
+Upstream source, bug commit 2b0b9a7a7e7e0130fe5243f6c120885d8f25e063
+https://raw.githubusercontent.com/microsoft/Graphormer/2b0b9a7a7e7e0130fe5243f6c120885d8f25e063/graphormer/data/algos.pyx
+sha256 97f769d185e2f09795900f92089468e84cc80befbff3b3a6edfbb0ba84177500
+
+ 18 cdef numpy.ndarray[long, ndim=2, mode='c'] path = numpy.zeros([n, n], dtype=numpy.int64)
+ 57 def get_all_edges(path, i, j):
+ 58     cdef unsigned int k = path[i][j]
+ 59     if k == 0:
+ 60         return []
+ 61     else:
+ 62         return get_all_edges(path, i, k) + [k] + get_all_edges(path, k, j)
+ 80     for i in range(n):
+ 81         for j in range(n):
+ 82             if i == j:
+ 83                 continue
+ 84             if path_copy[i][j] == 510:
+ 85                 continue
+ 86             path = [i] + get_all_edges(path_copy, i, j) + [j]
+
+Upstream source, merged complete fix commit 8a5c141200e5e9aea1ea1ff0c3bc8dc25c16915c (PR #119 + PR #121)
+https://raw.githubusercontent.com/microsoft/Graphormer/8a5c141200e5e9aea1ea1ff0c3bc8dc25c16915c/graphormer/data/algos.pyx
+sha256 2f70d1b9eebde541ec0cb7244fffdcb467373ba15e60a9c7aa4e63dfb6735825
+
+ 18 cdef numpy.ndarray[long, ndim=2, mode='c'] path = -1 * numpy.ones([n, n], dtype=numpy.int64)
+ 57 def get_all_edges(path, i, j):
+ 58     cdef int k = path[i][j]
+ 59     if k == -1:
+ 60         return []
+ 61     else:
+ 62         return get_all_edges(path, i, k) + [k] + get_all_edges(path, k, j)
