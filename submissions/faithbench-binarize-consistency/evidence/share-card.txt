@@ -1,0 +1,7 @@
+FaithBench 二值化把一致样本错判为负类
+FaithBench 检查摘要是否忠实原文。论文表 2 规定负类为 Unwanted+Questionable，正类为 Benign+Consistent。固定脚本遇到无标注的 Consistent 样本直接返回 0；Unwanted 返回 0，Benign 返回 1。AST 实测重现。固定数据 750 条中 175 条 annotations=[]，所以该分支可达。这里只证明标签生成缺陷，未重跑检测器或论文表格。
+原说法 · 论文第 3.3 节说样本级二分类将 Unwanted、Questionable 视为负类，Benign、Consistent 视为正类。代码注释又称空标注样本为 consistent，故空标注应输出正类 1。
+动手核对 · 打开固定提交 `scripts/binarize.py` 的 `get_sample_level_label`。用 `worst` 和四个 `hallucinated_classes` 输入 `annotations=[]` 与 Unwanted 标注，先按论文写预期，再运行附件脚本。再统计固定 `data_for_release` 的空标注，确认分支可达。
+核对结果 · AST 提取并执行上游函数：空标注返回 0，Unwanted 返回 0，Benign 返回 1。按论文的负类/正类定义，空标注应为 1，因此首例错判；Unwanted 与 Benign 对照符合预期。固定数据 750 条有 175 条空标注。实测未运行模型或检测器。
+证据边界 · 这证明发布的二值化辅助函数在空标注边界与论文标签定义不一致，不证明论文表 2 已使用这份脚本，也不能推算任何检测器准确率、模型排名或主表变化。若实际评测另有未公开的空标注映射，需提供该版本脚本和输入清单复核。
+来源定位 · [论文 PDF](https://aclanthology.org/2025.naacl-short.38.pdf) SHA-256 `3445fcdd204ce5f61cfd1fca1d73c0323e35a7ae9a7a8071a1d1df5788e47778`；印刷页 449–452（PDF 第 2–5 页，§2.2、§3.1、§3.3 与表 2）。[固定提交](https://github.com/vectara/FaithBench/tree/cf89797d82812c23b5d5e5c121f1d9b8983bbbce) `scripts/binarize.py` 第 17–58 行，SHA-256 `8d89ef1272ff03605bbd710ef5b56753238ee8c480eae64a6416601d39955562`。

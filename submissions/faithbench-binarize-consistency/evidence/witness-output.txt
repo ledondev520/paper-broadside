@@ -1,0 +1,40 @@
+{
+  "source_url": "https://raw.githubusercontent.com/vectara/FaithBench/cf89797d82812c23b5d5e5c121f1d9b8983bbbce/scripts/binarize.py",
+  "commit": "cf89797d82812c23b5d5e5c121f1d9b8983bbbce",
+  "source_sha256": "8d89ef1272ff03605bbd710ef5b56753238ee8c480eae64a6416601d39955562",
+  "extraction": "ast FunctionDef get_sample_level_label, executed with stdlib-only stubs",
+  "hallucinated_classes": [
+    "Questionable",
+    "Unwanted",
+    "Unwanted.Intrinsic",
+    "Unwanted.Extrinsic"
+  ],
+  "cases": [
+    {
+      "case": "consistent/no annotation",
+      "expected_hallucination_indicator": 1,
+      "actual": 0,
+      "pass": false
+    },
+    {
+      "case": "unwanted",
+      "expected_hallucination_indicator": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "case": "benign",
+      "expected_hallucination_indicator": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "case": "unwanted + benign, worst",
+      "expected_hallucination_indicator": 0,
+      "actual": 0,
+      "pass": true
+    }
+  ],
+  "all_match_expected": false,
+  "finding": "The upstream helper returns 0 for an unannotated consistent sample, although the paper defines the positive class as benign plus consistent. The same helper returns 0 for Unwanted and 1 for Benign, so only the empty-label early return is inconsistent."
+}
