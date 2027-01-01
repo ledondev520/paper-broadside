@@ -14,11 +14,11 @@ RAFT 用相关体查找光流。论文 §3.2 Eq. (2) 及正文把半径 r 的邻
 
 ## 动手核对
 
-下载固定提交的 `core/corr.py`，校验 SHA-256 后用 AST 提取并执行 `CorrBlock.__call__`。对单像素分别输入半径 0（对照）、半径 2 与默认半径 4，记录 `torch.meshgrid(dy, dx)` 偏移并核对 `|dx|+|dy|≤r`。
+令半径 `r=2`，横纵偏移各取 `-2` 到 `2`：先逐行数满足 `|dx|+|dy|≤2` 的菱形格点（`1+3+5+3+1`），再数整个 `5×5` 方格，判断角点 `(2,2)` 为何只落在后者里；再换成默认 `r=4` 比较两类点数。
 
 ## 核对结果
 
-实测 r=0 对照两口径均为 1 个偏移；r=2 输出 `[1,25,1,1]`，其中 12 个偏移超出 Eq. (2) 允许的 13 个；默认 r=4 为 81 个而非 41 个。上游 Issue #122 中作者 `zachteed` 确认论文 L1 系笔误，应为 L∞。
+手算与单层（`num_levels=1`）标准库 AST 实测一致：r=0 均为 1；r=2 为 13 对 25，角点 `(2,2)`（`|2|+|2|=4>2`）等 12 点仅在方格内；r=4 为 41 对 81。四层推算标准版 164 对 324、小模型 r=3 为 100 对 196。作者在 Issue #122 确认论文 L1 系笔误。
 
 ## 证据边界
 
@@ -36,7 +36,7 @@ RAFT 用相关体查找光流。论文 §3.2 Eq. (2) 及正文把半径 r 的邻
 
 ### 计算与上游作者确认
 
-Eq. (2) 的整数偏移数量是 `1+2r(r+1)`，半径 0 为 1，半径 2 为 13，半径 4 为 41。源码的网格数量是 `(2r+1)²`，分别为 1、25 和 81。默认四层时，代码查找特征有 324 个位置，按 Eq. (2) 应有 164 个位置。在已关闭的上游 [Issue #122](https://github.com/princeton-vl/RAFT/issues/122)（*Local neighborhood difference between paper and implementation*）中，第一作者 `zachteed`（`author_association=COLLABORATOR`）明确确认论文中的 L1 范数系笔误、应为 L∞ 范数，代码实现的方形邻域才是预期版本。这里报告的是论文公式与官方实现之间的确定性失配，不推断训练结果必然变差。
+Eq. (2) 的整数偏移数量是 `1+2r(r+1)`，半径 0 为 1，半径 2 为 13，半径 4 为 41；源码的网格数量是 `(2r+1)²`，分别为 1、25 和 81。注意附件 `witness.py` 实测的是单层配置（`num_levels=1`，通过 `python3 evidence/witness.py` 在线拉取固定提交 `core/corr.py`、校验 SHA-256 并以 AST 执行 `CorrBlock.__call__`）；按四层推算，标准版默认 `r=4` 代码为 `81×4=324` 个通道、公式为 `41×4=164` 个通道，[小模型配置 `core/raft.py` L29–39](https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/core/raft.py#L29-L39) 取 `r=3`，代码为 `49×4=196` 个通道、公式为 `25×4=100` 个通道。此处仅统计偏移坐标与通道数，未测真实插值或重训误差。在已关闭的上游 [Issue #122](https://github.com/princeton-vl/RAFT/issues/122)（*Local neighborhood difference between paper and implementation*）中，第一作者 `zachteed`（`author_association=COLLABORATOR`）明确确认论文中的 L1 范数系笔误、应为 L∞ 范数，代码实现的方形邻域才是预期版本。这里报告的是论文公式与官方实现之间的确定性失配，不推断训练结果必然变差。
 
 ### 查重与仓库门禁
 
