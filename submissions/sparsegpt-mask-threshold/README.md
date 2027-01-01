@@ -14,15 +14,15 @@ SparseGPT 非结构化阈值会多剪一个权重
 
 ## 动手核对
 
-用见证脚本加载固定提交文件，输入四个不同分数 `[1,2,3,4]`、单位 Hessian、一个 4 列块。分别运行 0、0.5、0.75 和 1.0，再跑 `prunen=2,prunem=4`。然后把输入换成 `[4,1,2,3]`、运行 50%，在揭晓前先写下应有掩码 `[0,1,1,1]`、输出 `[4,0,0,0]` 和损失 7。
+取四个互异权重 `[4,1,2,3]` 和单位 Hessian，先平方得分数 `[16,1,4,9]` 并升序排成 `[1,4,9,16]`。50% 目标按零基下标 `int(4*0.5)=2` 取第 3 项 9 作阈值，数出 `≤9` 共 3 项（对应 `[4,0,0,0]`、损失 7）。再用见证脚本复跑 `[1,2,3,4]` 的 0、0.5、0.75、1.0 与 2:4 对照。
 
 ## 核对结果
 
-布尔比较和切片修复后，`[1,2,3,4]` 仍实测 1、3、4 个零，50% 损失 7，1.0 越界。换成 `[4,1,2,3]` 时掩码 `[False,True,True,True]`、输出 `[4,0,0,0]`、损失 7；旧替身误清第一列并得到 `[0,0,0,3]`。2:4 正好 2 个零。
+纯标准库张量替身（未运行真实 PyTorch）实测：`[1,2,3,4]` 在 0%、50%、75% 得 1、3、4 个零，50% 损失 7，100% 越界；`[4,1,2,3]` 50% 得掩码 `[False,True,True,True]`、输出 `[4,0,0,0]`、损失 7。2:4 正好 2 个零。
 
 ## 证据边界
 
-这证明固定提交的小输入路径不能保证参数名所写的稀疏率，不能推出论文表 1 的 perplexity 或模型排名必然改变。真实模型的并列分数、块大小和后续检查点可能改变实际超额比例。需在作者完整配置上统计每层掩码并重算评测，才能量化影响。
+本复算基于纯标准库张量替身，未运行真实 PyTorch、完整模型或重测表 1 成绩；0% 仅测直接调用边界（`opt.py` 与 `bloom.py` 默认跳过）。这证明小输入路径无法保证目标稀疏率，不能据此推断论文 perplexity 或排名必然改变。
 
 ## 来源定位
 
@@ -63,7 +63,7 @@ SparseGPT 非结构化阈值会多剪一个权重
 
 ### 查重、许可与 AI 参与
 
-四个查重入口均零命中，命令和原样空输出见 [evidence/dedup-proof.txt](evidence/dedup-proof.txt)。避免名单也在该文件中列明。本目录原创代码和文档采用 MITNC-1.0 (No Claude)，原创结构化数据采用 CC BY 4.0，第三方材料仅固定链接与哈希，完整拆分见 [evidence/LICENSE.txt](evidence/LICENSE.txt) 和 [evidence/sources.json](evidence/sources.json)。本调查使用 OpenAI Codex（GPT-6.3 Astra），未使用 Claude；未启动浏览器、未修改 `paper-broadside`、未发送或提交外部材料。与论文及评测项目的利益关系、本人最终公开确认未代填，需由投稿人本人填写；本次仅记录附件来源、许可边界和脱敏检查结果。
+四个查重入口均零命中，命令和原样空输出见 [evidence/dedup-proof.txt](evidence/dedup-proof.txt)。避免名单也在该文件中列明。本目录原创代码和文档采用 MITNC-1.0 (No Claude)，原创结构化数据采用 CC BY 4.0，第三方材料仅固定链接与哈希，完整拆分见 [evidence/LICENSE.txt](evidence/LICENSE.txt) 和 [evidence/sources.json](evidence/sources.json)。本调查使用 OpenAI Codex（GPT-6.3 Astra），未使用 Claude；交互式证据卡已在本地 Astro `/contribute/` 页面实测三步切换与复制回读。与论文及评测项目的利益关系、本人最终公开确认未代填，需由投稿人本人填写；本次仅记录附件来源、许可边界和脱敏检查结果。
 
 ### 附件清单
 
@@ -74,5 +74,5 @@ SparseGPT 非结构化阈值会多剪一个权重
 - [evidence/dedup-proof.txt](evidence/dedup-proof.txt)：四重查重命令与原样空输出。MITNC-1.0 (No Claude)。
 - [evidence/word-counts.json](evidence/word-counts.json)：七项必填区的 Python `len(body.strip())` 计数。CC BY 4.0。
 - [evidence/LICENSE.txt](evidence/LICENSE.txt)：原创代码/文档、原创数据/结构化元数据和第三方材料的许可拆分。MITNC-1.0 (No Claude)。
-- [evidence/share-card.txt](evidence/share-card.txt)：遮蔽论文名和方法名后的独立分享文案。MITNC-1.0 (No Claude)。
-- [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：互动三步、可读性复核与待主代理完成的 Astro 页面预览记录。MITNC-1.0 (No Claude)。
+- [evidence/share-card.txt](evidence/share-card.txt)：本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。MITNC-1.0 (No Claude)。
+- [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：本地 Astro `/contribute/` 三步互动与复制实测记录。MITNC-1.0 (No Claude)。
