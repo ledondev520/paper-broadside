@@ -18,7 +18,7 @@ Natural Questions 允许答案记录 HTML byte 偏移或文档 token 偏移，�
 
 ## 核对结果
 
-标准库 AST 见证实际执行上游 `Span` 与 `nonnull_span_equal`。六组非空输入和一组空值边界均执行。byte 冲突但 token 相同的反例返回 `True`，独立 byte-first 计算为 `False`；byte 与 token 都冲突的新增对照中两者均为 `False`。
+标准库 AST 见证实际执行上游 `Span` 与 `nonnull_span_equal`。七组非空输入和一组空值边界均执行。byte 冲突但 token 相同的反例返回 `True`，独立 byte-first 计算为 `False`；byte 与 token 都冲突的新增对照中两者均为 `False`。
 
 ## 证据边界
 
@@ -38,7 +38,7 @@ Natural Questions 允许答案记录 HTML byte 偏移或文档 token 偏移，�
 
 ### 预期与实测
 
-见证脚本只接收 `--upstream <UPSTREAM_ROOT>/eval_utils.py`，先读取文件并校验 SHA-256，再用 Python 标准库 `ast` 提取并执行上游 `Span` 类和 `nonnull_span_equal` 函数，没有复制上游源码。当前脚本覆盖七组非空输入：正常 byte、token-only、byte 冲突但 token 相同、byte 相同但 token 冲突、混合表示同 token、两套坐标均冲突；另有一组 null span 断言边界。实测结果记录在 [`evidence/upstream-run.log`](evidence/upstream-run.log)，可复核脚本在 [`evidence/verify_nq_span_precedence.py`](evidence/verify_nq_span_precedence.py)。
+见证脚本只接收 `--upstream <UPSTREAM_ROOT>/eval_utils.py`，先读取文件并校验 SHA-256，再用 Python 标准库 `ast` 提取并执行上游 `Span` 类和 `nonnull_span_equal` 函数，没有复制上游源码。当前脚本覆盖七组非空输入：正常 byte、token-only、byte 冲突但 token 相同、byte 相同但 token 冲突、混合表示同 token、混合表示无共享偏移、两套坐标均冲突 `(10,20;1,2)` 与 `(11,21;3,4)`；另有一组 null span 断言边界。实测结果记录在 [`evidence/upstream-run.log`](evidence/upstream-run.log)，可复核脚本在 [`evidence/verify_nq_span_precedence.py`](evidence/verify_nq_span_precedence.py)。
 
 关键反例是 gold `Span(10,20,1,2)` 与 prediction `Span(11,21,1,2)`。实现先在第 141–147 行发现 byte 不相等，但没有结束比较，随后在第 149–155 行按相同 token 返回 `True`。README 的提交格式允许两种偏移同时存在，函数注释的 “Otherwise” 表示只有 byte 不可用时才应回退 token。独立规则按 byte 可用性先决定，反例应为 `False`。
 
@@ -58,6 +58,6 @@ Natural Questions 允许答案记录 HTML byte 偏移或文档 token 偏移，�
 - [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt) 记录四重零重复核查。
 - [`evidence/sources.json`](evidence/sources.json) 记录固定 URL、版本、位置、哈希、HTTP 状态和双许可声明。
 - [`evidence/LICENSE.txt`](evidence/LICENSE.txt) 记录代码、文档、原创 JSON 元数据和第三方材料的许可边界。
-- [`evidence/share-card.txt`](evidence/share-card.txt) 是遮蔽论文名和方法名后的独立传播文案。
-- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) 记录互动步骤与本地预览状态。Astro 构建页的浏览器预览留待主代理执行，本文不声称已完成该预览。
+- [`evidence/share-card.txt`](evidence/share-card.txt) 是本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。
+- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) 记录本地 Astro `/contribute/` 页面三步互动与复制实测结果。
 - [`evidence/word-counts.json`](evidence/word-counts.json) 由 Python `len(body)` 生成，逐段核对前七个 H2 的字符数。
