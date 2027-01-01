@@ -228,7 +228,27 @@ def main():
         "positives_at_1_and_100": extended_case("positives_at_1_and_100", [1, 100]),
         "positives_at_1_and_101": extended_case("positives_at_1_and_101", [1, 101]),
     }
+    # Contrast changing only Ks=[2] -> Ks=[2,4] on the identical 4-item ranking (positives at ranks 1 and 3).
+    same_rating = {1: 4.0, 2: 3.0, 3: 2.0, 4: 1.0}
+    same_pos = {1, 3}
+    same_items = [1, 2, 3, 4]
+    rel_k2, _ = ranklist_by_sorted(same_pos, same_items, same_rating, [2])
+    rel_k24, _ = ranklist_by_sorted(same_pos, same_items, same_rating, [2, 4])
+    ndcg2_from_k2 = get_performance(same_pos, rel_k2, 0.0, [2])["ndcg"][0]
+    ndcg2_from_k24 = get_performance(same_pos, rel_k24, 0.0, [2, 4])["ndcg"][0]
     expected_0613 = 1.0 / (1.0 + 1.0 / math.log2(3.0))
+    if not math.isclose(ndcg2_from_k2, 1.0, rel_tol=0.0, abs_tol=1e-12):
+        raise AssertionError(("ks_2", ndcg2_from_k2))
+    if not math.isclose(ndcg2_from_k24, expected_0613, rel_tol=0.0, abs_tol=1e-12):
+        raise AssertionError(("ks_2_4", ndcg2_from_k24))
+    ks_sensitivity_case = {
+        "ranking_positive_positions": [1, 3],
+        "Ks_2_truncated_relevance": rel_k2,
+        "Ks_2_upstream_ndcg_at_2": ndcg2_from_k2,
+        "Ks_2_4_truncated_relevance": rel_k24,
+        "Ks_2_4_upstream_ndcg_at_2": ndcg2_from_k24,
+        "full_candidate_standard_ndcg_at_2": expected_0613,
+    }
     for case_name, branch_results in extended_cases.items():
         for branch_name, values in branch_results.items():
             if case_name == "positives_at_1_and_100":
@@ -251,6 +271,7 @@ def main():
             "both_ranklist_branches_truncate_at": 100,
         },
         "cases": cases,
+        "ks_2_vs_ks_2_4_contrast": ks_sensitivity_case,
         "extended_101_candidate_cases": extended_cases,
         "boundary_branches": boundary,
         "assertions": {

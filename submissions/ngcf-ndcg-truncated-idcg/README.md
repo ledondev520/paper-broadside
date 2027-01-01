@@ -6,7 +6,7 @@ NGCF 的 nDCG 理想分母随 top-100 截断而变
 
 ## 一分钟读懂
 
-固定代码先截 top-Kmax，再用截断列表算“理想”分母。默认 `Ks=[20,40,60,80,100]`、`test_flag=part`，走 `ranklist_by_heapq`，`ranklist_by_sorted` 也截到 100。101 个候选、Kmax=K=2、正例排第 1、3 位时，上游 nDCG=1.0，标准复算=0.6131。该局部例子不能单独改写论文表格或排名。
+固定代码先截断 top-Kmax，再用截断列表算“理想”分母。4 候选示例设 `Kmax=K=2`、两正例分列第 1、3 位，上游 nDCG@2 为 1.0，标准复算为 0.6131；同一排名仅把 `Ks=[2]` 改为 `[2,4]`，上游 nDCG@2 即变为 0.6131。默认 `Ks=[20,40,60,80,100]`、`test_flag=part` 走 `ranklist_by_heapq`，两分支均截到 100。不据此改写论文表 2。
 
 ## 原说法
 
@@ -14,11 +14,11 @@ arXiv v2 第 6 页 §4.2.1 的脚注 3 说，先前 NGCF nDCG 实现与标准定
 
 ## 动手核对
 
-设一名用户有两个测试正例，`Kmax=K=2`，评分顺序为正、负、正、负。先让上游 `ranklist_by_sorted` 生成 `[1,0]`，再分别用它的 `get_performance` 和标准公式计算 nDCG@2。再把顺序改为正、正、负、负作正常对照。
+取 4 个候选、两正例排第 1、3 位（正、负、正、负）：先设 `Ks=[2]`（`Kmax=K=2`）算截断列表 `[1,0]` 的 nDCG@2，再只改 `Ks=[2,4]` 重算并与标准值 0.6131 对照；另用 101 候选默认配置对照正例排第 1、100 位与第 1、101 位。
 
 ## 核对结果
 
-K=2 的四项对照中，正例排第 1、100 位时两条分支 nDCG@20 都为 0.6131471928；移到第 1、101 位时两条分支都为 1.0，而完整候选标准复算仍为 0.6131471928。原始第 1、3 位反例为 1.0 对 0.6131471928；正常对照均为 1.0。
+4 候选反例中，`Ks=[2]` 上游 nDCG@2 为 1.0，改 `Ks=[2,4]` 降为 0.6131471928（与标准复算一致），正常对照均为 1.0。101 候选默认配置下，正例排第 1、100 位时两分支 nDCG@20 均为 0.6131471928，移到第 1、101 位均升至 1.0，全候选标准值仍为 0.6131471928。
 
 ## 证据边界
 
@@ -48,7 +48,7 @@ K=2 的四项对照中，正例排第 1、100 位时两条分支 nDCG@20 都为 
 python3 evidence/check.py --upstream <UPSTREAM_ROOT>
 ```
 
-Python 3.12.16 实跑结果保存于 [evidence/results.json](evidence/results.json)。正常对照为完整 top-2 正例，两个实现均为 1.0。反例评分顺序为正、负、正、负，`ranklist_by_sorted` 返回 `[1,0]`，官方路径为 1.0，独立标准结果为 0.6131471928。新增 101 候选、正例排第 1/100 与第 1/101 的两分支对照均已断言。无正例、空数组、零长度截断、method=0 和非法 method 的分支也已执行并断言。
+Python 3.12.16 实跑结果保存于 [evidence/results.json](evidence/results.json)。正常对照为完整 top-2 正例，两个实现均为 1.0。反例评分顺序为正、负、正、负，`ranklist_by_sorted` 返回 `[1,0]`，官方路径为 1.0，独立标准结果为 0.6131471928。同时验证同一 4 候选排名（两正例在第 1、3 位）仅把 `Ks=[2]` 改为 `[2,4]` 时，公开代码的 nDCG@2 由 1.0 变为 0.6131471928（见 `results.json` 中 `ks_2_vs_ks_2_4_contrast`）；并断言 101 候选、正例排第 1/100 与第 1/101 的 `ranklist_by_heapq` / `ranklist_by_sorted` 两分支对照。无正例、空数组、零长度截断、method=0 和非法 method 的分支也已执行并断言。
 
 ### 反向检查与替代解释
 
@@ -60,7 +60,7 @@ Python 3.12.16 实跑结果保存于 [evidence/results.json](evidence/results.js
 
 四重查重命令和原样无匹配输出见 [evidence/dedup-proof.txt](evidence/dedup-proof.txt)，查重词为 `NGCF` 与 `Neural Graph Collaborative Filtering`，四处均无命中。已明确避开既有/在审清单中的 D4RL、OmniAnomaly、Natural Questions、SparseGPT、PointNet、APPS、SEED-Bench、PPO、PDEBench、TFB、IFEval-Audio、MLVU、SWE-bench、TIFA、RDT-1B、PolyMath、MultiMedEval、LIBERO-Plus、MMTEB/WebLINX、PhysioWave、Geom-GCN、Informer、DLinear、Anomaly Transformer、DCDetector、TranAD、Source Matters、DBRouting 等。
 
-原创代码与文档（README.md、`*.py`、`*.txt`、`*.md`）按 MITNC-1.0 (No Claude)。原创数据与结构化元数据 JSON（`results.json`、`sources.json`、`word-counts.json`）按 CC BY 4.0（DATA-LICENSE.md）。第三方论文和代码仅保留固定 HTTPS 链接、位置与 SHA-256，不重新授权。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未使用 Claude。没有发送邮件、提交 PR 或启动浏览器。与论文及评测项目的利益关系、附件来源、公开权限、元数据、脱敏和本人最终公开确认未代填，需由投稿人本人完成。
+原创代码与文档（README.md、`*.py`、`*.txt`、`*.md`）按 MITNC-1.0 (No Claude)。原创数据与结构化元数据 JSON（`results.json`、`sources.json`、`word-counts.json`）按 CC BY 4.0（DATA-LICENSE.md）。第三方论文和代码仅保留固定 HTTPS 链接、位置与 SHA-256，不重新授权。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未使用 Claude；交互式证据卡已在本地 Astro `/contribute/` 页面实测三步切换与复制回读。与论文及评测项目的利益关系、附件来源、公开权限、元数据、脱敏和本人最终公开确认未代填，需由投稿人本人完成。
 
 ### 附件清单
 
@@ -71,5 +71,5 @@ Python 3.12.16 实跑结果保存于 [evidence/results.json](evidence/results.js
 - [evidence/sources.json](evidence/sources.json)：来源、版本、位置、许可拆分与哈希。
 - [evidence/LICENSE.txt](evidence/LICENSE.txt)：原创代码/文档与原创 JSON 的双许可声明。
 - [evidence/word-counts.json](evidence/word-counts.json)：七项必填区的 Python `len(body.strip())` 字符数。
-- [evidence/share-card.txt](evidence/share-card.txt)：遮蔽论文名和方法名后的独立分享文案。
-- [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：互动步骤切换与可读性记录。论文名和方法名已遮蔽复核，本地浏览器预览留待主代理在 Astro 构建页执行。
+- [evidence/share-card.txt](evidence/share-card.txt)：本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。
+- [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：本地 Astro `/contribute/` 三步互动与复制实测记录。
