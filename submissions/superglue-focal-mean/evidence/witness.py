@@ -142,17 +142,27 @@ def main():
     function, cv2_boundary = extract_estimate_pose(source)
 
     normal = run_case(function, cv2_boundary, (500.0, 500.0, 500.0, 500.0))
+    equal_diag = run_case(function, cv2_boundary, (100.0, 200.0, 300.0, 400.0))
     trigger = run_case(function, cv2_boundary, (100.0, 200.0, 300.0, 900.0))
+    swapped = run_case(function, cv2_boundary, (300.0, 900.0, 100.0, 200.0))
 
     print("source_sha256=" + EXPECTED_SHA256)
-    print("normal_code_threshold=%.12f" % normal[0])
-    print("normal_expected_threshold=%.12f" % normal[1])
-    print("trigger_code_threshold=%.12f" % trigger[0])
-    print("trigger_expected_threshold=%.12f" % trigger[1])
+    print("normal_500_code_threshold=%.12f" % normal[0])
+    print("normal_500_four_term_threshold=%.12f" % normal[1])
+    print("equal_diag_100_200_300_400_code_threshold=%.12f" % equal_diag[0])
+    print("equal_diag_100_200_300_400_four_term_threshold=%.12f" % equal_diag[1])
+    print("trigger_100_200_300_900_code_threshold=%.12f" % trigger[0])
+    print("trigger_100_200_300_900_four_term_threshold=%.12f" % trigger[1])
     print("trigger_absolute_delta=%.12f" % abs(trigger[0] - trigger[1]))
+    print("swapped_300_900_100_200_code_threshold=%.12f" % swapped[0])
+    print("swapped_300_900_100_200_four_term_threshold=%.12f" % swapped[1])
     assert abs(normal[0] - normal[1]) < 1e-15
-    assert abs(trigger[0] - trigger[1]) > 1e-6
-    print("result=normal_equal_and_anisotropic_trigger_differs")
+    assert abs(equal_diag[0] - equal_diag[1]) < 1e-15
+    assert abs(trigger[0] - 1.0 / 500.0) < 1e-15
+    assert abs(swapped[0] - 1.0 / 250.0) < 1e-15
+    assert abs(trigger[1] - 1.0 / 375.0) < 1e-15
+    assert abs(swapped[1] - 1.0 / 375.0) < 1e-15
+    print("result=equal_when_fx0_plus_fy1_equals_fy0_plus_fx1_and_asymmetric_on_swap")
 
 
 if __name__ == "__main__":
