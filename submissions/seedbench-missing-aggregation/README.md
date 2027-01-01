@@ -60,6 +60,6 @@ https://arxiv.org/pdf/2307.16125v2 论文 v2，PDF 第 9 页第 3.4 节与第 4.
 - `evidence/sources.json`：来源、版本、页码、哈希和双许可声明。
 - `evidence/word-counts.json`：八个正文段落的 Python `len(body)` 计数。
 - `evidence/LICENSE.txt`：原创代码/文档、原创 JSON 与第三方材料的许可边界。
-- `evidence/share-card.txt`：遮蔽论文名和方法名后的独立证据卡文案。
+- `evidence/share-card.txt`：本地 Astro `/contribute/` 导出的带名称原始复制文本；遮蔽名称仅用于另行回读，见 `evidence/interactive-card-record.md`。
 - `evidence/interactive-card-record.md`：本地 Astro `/contribute/` 三步互动实测与遮蔽名称可读性复核记录。
 - `evidence/http-check.txt`：论文 PDF、固定提交页和 raw 文件的 HTTP 200 核验。
