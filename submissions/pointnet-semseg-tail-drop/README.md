@@ -68,7 +68,7 @@ python3 evidence/verify_pointnet_tail_drop.py --upstream <UPSTREAM_ROOT>/sem_seg
 - `evidence/verify_pointnet_tail_drop.py` 标准库见证脚本
 - `evidence/verify_output.json` 见证脚本实跑结果
 - `evidence/dedup-proof.txt` 四重查重命令与原样输出
-- `evidence/share-card.txt` 遮蔽名称后的独立分享文案
+- `evidence/share-card.txt` 本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）
 - `evidence/interactive-card-record.md` 互动卡三状态记录
 - `evidence/word-counts.json` 七项必填区的 Python `len(body.strip())` 字符数
 
