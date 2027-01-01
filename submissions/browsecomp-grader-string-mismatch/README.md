@@ -10,7 +10,7 @@ BrowseComp grader 漏记规范的对错标签
 论文把 BrowseComp 作为浏览代理准确率基准，PDF 第 6 页表 3 报告多模型 accuracy。附录 B 规定 grader 字段为 `correct: yes` 或 `correct: no`。
 
 ## 动手核对
-先把整段 `correct: yes` 分别与裸 `yes`、`no` 逐字比较，再换成 `correct: no`，记录两项布尔值。需要复跑时，用外部固定文件执行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream /path/to/browsecomp_eval.py`。
+把正则取出的整段字符串 `correct: yes` 分别与裸 `yes`、`no` 逐字比较，记录 `is_correct` 与 `is_incorrect` 两项布尔值；再把输入换成 `correct: no` 重做比较，最后与未匹配回退到裸 `no` 的分支对照。
 
 ## 核对结果
 正常 `correct: yes` 和 `correct: no` 都返回整段标签，`is_correct`、`is_incorrect` 均为 False。样本仍在分母内，所以固定路径的非空打印准确率为 0；只有未匹配回退到裸 `no` 才会标错。
@@ -26,10 +26,10 @@ https://arxiv.org/abs/2504.12516v1 arXiv v1，PDF 第 6 页表 3、第 11 页附
 上游固定提交为 `652c89d0ca9df547706735883097e9537d40dc47`，文件 SHA-256 为 `0bfb33cfdf5fa0e0d7da48068cc86c5a22acc755979be4a2b46f8a821cc44b74`。见证脚本只用 Python 标准库，先校验哈希，再从外部文件 AST 提取模板、`grade_sample` 及两项比较表达式，直接执行真实函数与比较节点，未复制上游源码。
 
 ### 逻辑对照
-代码用 `re.search(r"correct: (yes|no)", ...)` 后返回 `match.group(0)`，随后却与裸 `yes`、`no` 比较。见证覆盖正常标签、带解释文本、大小写不匹配、无匹配和空输出。正常两种标签的两个布尔值均为 False，只有回退裸 `no` 进入错误分支。
+代码用 `re.search(r"correct: (yes|no)", ...)` 后返回 `match.group(0)`，随后却与裸 `yes`、`no` 比较。复跑命令为 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <UPSTREAM_ROOT>/browsecomp_eval.py`（路径占位符表示本地固定文件）。内置六组样例覆盖正常 `correct: yes`、`correct: no`、带解释文本、大小写不匹配、无匹配和空输出，输出字段含 `extracted_match`、`is_correct`、`is_incorrect` 与 `score`（见 `evidence/witness-output.json`）。正常两种标签的两个布尔值均为 False，只有回退裸 `no` 进入错误分支。
 
 ### 独立性与附件
-本次核查未受论文作者、评测项目维护者或结果发布方委托，未声明与其存在经济或其他利益关系。脚本和全部见证输出均依赖同一份固定 `browsecomp_eval.py`，论文和项目页只作外部对照。
+脚本和全部见证输出均依赖同一份固定 `browsecomp_eval.py`，论文和项目页只作外部对照。与论文、评测项目有无利益关系以及本人最终核对与公开确认未由本稿代填，待操作者本人确认声明。
 
 ### 附件清单
 - `evidence/LICENSE.txt`
@@ -43,7 +43,7 @@ https://arxiv.org/abs/2504.12516v1 arXiv v1，PDF 第 6 页表 3、第 11 页附
 - `evidence/witness-output.json`
 - `evidence/witness.py`
 - `evidence/word-counts.json`
-本批次已完成复制卡离线回读，Astro 三步切换由主代理收口，记录见相应附件。
+本稿已在本地 Astro `/contribute/` 页面完成三步互动与复制卡实测，原始复制文本与记录见 `evidence/share-card.txt` 和 `evidence/interactive-card-record.md`。
 
 ### 许可与披露
 原创代码与文档采用 `MITNC-1.0 (No Claude)`。原创 JSON 元数据采用 `CC BY 4.0`。第三方材料仅保留固定 HTTPS 链接、版本或提交和 SHA-256。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude。
