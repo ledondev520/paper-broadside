@@ -48,7 +48,7 @@ Diffusers 的类条件管线省略 `class_labels` 时会随机采样标签。旧
 
 ### 上游更正、查重与互动卡
 
-`evidence/upstream-meta.json` 记录 Issue #13643 和 PR #13679 仍为 open、`merged=false`、作者身份为 `CONTRIBUTOR`，不能写成维护者确认或已合并修复。四路查重记录在 [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt)，链接状态在 [`evidence/link-status.txt`](evidence/link-status.txt)。互动卡已同步真实调用路径、两次同种子传入和显式标签对照，Astro 页面实测由主代理收口。
+`evidence/upstream-meta.json` 记录 Issue #13643 和 PR #13679 仍为 open、`merged=false`、作者身份为 `CONTRIBUTOR`，不能写成维护者确认或已合并修复。四路查重记录在 [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt)，链接状态在 [`evidence/link-status.txt`](evidence/link-status.txt)。互动卡已同步真实调用路径、两次同种子传入和显式标签对照，Astro 页面实测已在正式入口完成。
 
 ### 附件清单
 
@@ -67,4 +67,4 @@ Diffusers 的类条件管线省略 `class_labels` 时会随机采样标签。旧
 
 ### AI 参与与声明边界
 
-本稿由 OpenAI Codex（GPT-6.3 Astra）参与检索、PDF 核对、固定提交校验、标准库 AST witness 编写和文字整理，未调用 Claude。原创 Markdown、脚本与结构化记录按 MITNC-1.0（No Claude）提供，原创结构化数据按 CC BY 4.0 提供；Diffusers 代码仍按 Apache-2.0 处理，论文仅引用公开链接。与论文及评测项目的利益关系、本人对本版正文与全部附件的最终核对及公开同意未由本稿代填，待操作者本人确认声明。
+本稿由 OpenAI Codex（GPT-6.3 Astra）参与检索、PDF 核对、固定提交校验、标准库 AST witness 编写和文字整理，未调用 Claude。原创 Markdown、脚本与结构化记录按 MITNC-1.0（No Claude）提供，原创结构化数据按 CC BY 4.0 提供；Diffusers 代码仍按 Apache-2.0 处理，论文仅引用公开链接。操作者确认声明发布在对应 PR 讨论中。
