@@ -170,6 +170,8 @@ def main():
         ("stored_threshold_index_8", uniform, 1, thresholds[8], 0.5),
         ("last_endpoint_095", uniform, 1, 0.95, 0.5),
         ("default_mean_with_ninth_zero", ninth_zero, 1, None, 0.45),
+        ("ap50_with_ninth_zero", ninth_zero, 1, 0.50, 0.5),
+        ("ap75_with_ninth_zero", ninth_zero, 1, 0.75, 0.5),
     ]
     rows = []
     for name, values, ap, threshold, expected in cases:
@@ -192,6 +194,8 @@ def main():
         "stored_threshold_ap_is_half": rows[4]["upstream_value"] == 0.5,
         "stored_threshold_ar_is_half": ar90_stored == 0.5,
         "default_mean_with_ninth_zero_is_045": rows[6]["upstream_value"] == 0.45,
+        "ap50_with_ninth_zero_stays_050": rows[7]["upstream_value"] == 0.5,
+        "ap75_with_ninth_zero_stays_050": rows[8]["upstream_value"] == 0.5,
         "all_case_expectations_match": all(row["matches_expected"] for row in rows),
     }
     result = {

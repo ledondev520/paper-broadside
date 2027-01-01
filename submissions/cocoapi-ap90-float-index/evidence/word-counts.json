@@ -21,7 +21,7 @@
     },
     {
       "title": "动手核对",
-      "chars": 189,
+      "chars": 149,
       "limit": 200,
       "within_limit": true
     },
@@ -39,7 +39,7 @@
     },
     {
       "title": "来源定位",
-      "chars": 292,
+      "chars": 352,
       "limit": 400,
       "within_limit": true
     }

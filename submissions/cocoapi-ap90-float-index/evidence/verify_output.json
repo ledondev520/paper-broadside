@@ -76,6 +76,22 @@
       "upstream_value": 0.45,
       "expected_value": 0.45,
       "matches_expected": true
+    },
+    {
+      "case": "ap50_with_ninth_zero",
+      "iouThr": 0.5,
+      "threshold_repr": "0.5",
+      "upstream_value": 0.5,
+      "expected_value": 0.5,
+      "matches_expected": true
+    },
+    {
+      "case": "ap75_with_ninth_zero",
+      "iouThr": 0.75,
+      "threshold_repr": "0.75",
+      "upstream_value": 0.5,
+      "expected_value": 0.5,
+      "matches_expected": true
     }
   ],
   "ar_branch_literal_090": -1,
@@ -86,6 +102,8 @@
     "stored_threshold_ap_is_half": true,
     "stored_threshold_ar_is_half": true,
     "default_mean_with_ninth_zero_is_045": true,
+    "ap50_with_ninth_zero_stays_050": true,
+    "ap75_with_ninth_zero_stays_050": true,
     "all_case_expectations_match": true
   },
   "verdict": {
