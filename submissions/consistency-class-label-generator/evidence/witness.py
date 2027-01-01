@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pure-standard-library AST witness for the Diffusers consistency pipeline bug."""
 import ast
+import copy
 import hashlib
 import json
 import random
@@ -73,7 +74,11 @@ class Unet:
 
 
 class Pipeline:
-    unet = Unet()
+    def __init__(self, prepare_class_labels):
+        self.unet = Unet()
+        # The extracted upstream method is bound to this boundary object. The
+        # remaining diffusion pipeline is intentionally outside this witness.
+        self.prepare_class_labels = prepare_class_labels.__get__(self, type(self))
 
 
 def fetch(url, commit):
@@ -99,6 +104,62 @@ def extract_prepare_class_labels(source, filename):
     raise LookupError("ConsistencyModelPipeline.prepare_class_labels not found")
 
 
+def extract_call_path(source, filename):
+    """Compile the actual prepare_class_labels call expression from __call__.
+
+    This keeps the boundary small while executing the verified upstream call
+    AST itself. The surrounding latent, scheduler and UNet work is not needed
+    to witness this argument-forwarding defect.
+    """
+    tree = ast.parse(source, filename=filename)
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef) or node.name != "ConsistencyModelPipeline":
+            continue
+        call_method = next(
+            (
+                item
+                for item in node.body
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and item.name == "__call__"
+            ),
+            None,
+        )
+        if call_method is None:
+            break
+        target = next(
+            (
+                item
+                for item in ast.walk(call_method)
+                if isinstance(item, ast.Call)
+                and isinstance(item.func, ast.Attribute)
+                and item.func.attr == "prepare_class_labels"
+            ),
+            None,
+        )
+        if target is None:
+            break
+        function = ast.FunctionDef(
+            name="invoke_prepare_class_labels",
+            args=ast.arguments(
+                posonlyargs=[],
+                args=[ast.arg(arg=name) for name in ("self", "batch_size", "device", "generator", "class_labels")],
+                vararg=None,
+                kwonlyargs=[],
+                kw_defaults=[],
+                kwarg=None,
+                defaults=[],
+            ),
+            body=[ast.Return(value=copy.deepcopy(target))],
+            decorator_list=[],
+        )
+        module = ast.Module(body=[function], type_ignores=[])
+        ast.fix_missing_locations(module)
+        namespace = {}
+        exec(compile(module, filename, "exec"), namespace)
+        return namespace[function.name], target.lineno, ast.unparse(target)
+    raise LookupError("ConsistencyModelPipeline.__call__ prepare_class_labels call not found")
+
+
 def values(tensor):
     return list(tensor.values)
 
@@ -108,19 +169,27 @@ buggy_source = fetch(BUGGY_URL, BUGGY_COMMIT)
 fixed_source = fetch(FIXED_URL, FIXED_COMMIT)
 buggy = extract_prepare_class_labels(buggy_source, PATH)
 fixed = extract_prepare_class_labels(fixed_source, PATH)
-pipe = Pipeline()
+buggy_call, buggy_call_line, buggy_call_text = extract_call_path(buggy_source, PATH)
+fixed_call, fixed_call_line, fixed_call_text = extract_call_path(fixed_source, PATH)
+
+
+def run_call(prepare, call_path, generator, class_labels):
+    pipe = Pipeline(prepare)
+    return call_path(pipe, 4 if class_labels is None else 1, "cpu", generator, class_labels)
 
 # Normal control: an explicit class label is unchanged by the implementation revision.
-normal_buggy = values(buggy(pipe, 1, "cpu", class_labels=[3]))
-normal_fixed = values(fixed(pipe, 1, "cpu", generator=None, class_labels=[3]))
+normal_buggy = values(run_call(buggy, buggy_call, FakeGenerator(999), [3]))
+normal_fixed = values(run_call(fixed, fixed_call, FakeGenerator(999), [3]))
 if normal_buggy != [3] or normal_fixed != [3]:
     raise SystemExit("normal explicit-label control failed")
 
-# Trigger: two fresh, equal-seed generators. The old pipeline never forwards them.
-old_first = values(buggy(pipe, 4, "cpu", class_labels=None))
-old_second = values(buggy(pipe, 4, "cpu", class_labels=None))
-new_first = values(fixed(pipe, 4, "cpu", generator=FakeGenerator(123), class_labels=None))
-new_second = values(fixed(pipe, 4, "cpu", generator=FakeGenerator(123), class_labels=None))
+# Trigger: each call receives a freshly constructed equal-seed generator. The
+# old __call__ expression omits generator=generator, while the fixed expression
+# forwards it to prepare_class_labels.
+old_first = values(run_call(buggy, buggy_call, FakeGenerator(123), None))
+old_second = values(run_call(buggy, buggy_call, FakeGenerator(123), None))
+new_first = values(run_call(fixed, fixed_call, FakeGenerator(123), None))
+new_second = values(run_call(fixed, fixed_call, FakeGenerator(123), None))
 
 result = {
     "source": {
@@ -130,6 +199,12 @@ result = {
         "fixed_commit": FIXED_COMMIT,
         "fixed_sha256": EXPECTED_SHA[FIXED_COMMIT],
         "ast_target": "ConsistencyModelPipeline.prepare_class_labels",
+        "ast_call_path": {
+            "buggy___call___line": buggy_call_line,
+            "fixed___call___line": fixed_call_line,
+            "buggy_expression": buggy_call_text,
+            "fixed_expression": fixed_call_text,
+        },
     },
     "normal_control": {
         "buggy_explicit_label": normal_buggy,

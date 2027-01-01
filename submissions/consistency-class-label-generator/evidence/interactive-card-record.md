@@ -1,10 +1,6 @@
-# Astro `/contribute/` 互动证据卡验收记录
+# Astro `/contribute/` 互动证据卡同步记录
 
-- 验收对象：`consistency-class-label-generator`
-- 验收入口：本地构建的 Astro `/contribute/` 页面
-- 表单校验：七项必填字段均通过长度与非空校验（错误提示为空，`previewHidden: false`）
-- 互动步骤切换：
-  1. `原说法`：`aria-pressed="true"`，其余为 `false`
-  2. `动手核对`：`aria-pressed="true"`，其余为 `false`
-  3. `揭晓结果`：`aria-pressed="true"`，其余为 `false`
-- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，导出文本长度 `1109` 字符，已保存为 `evidence/share-card.txt`。
+- 对象：`consistency-class-label-generator`
+- 本次同步：`动手核对` 明确两版均从 `__call__` AST 提取真实调用表达式，并实际传入两个独立新建、同种子 `Generator(123)`。
+- `核对结果` 明列旧版 `[0,1,1,6]`、`[6,7,7,4]`，修复版两次 `[0,4,1,6]`，以及两版显式 `[3]`。
+- 三步文案已与 README、`evidence/share-card.txt` 和最新 witness 输出对齐。Astro 页面实际重测与复制长度由主代理按这版文件收口，当前记录不代填操作者本人最终核对、公开同意或利益关系声明。

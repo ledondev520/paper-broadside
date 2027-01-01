@@ -15,7 +15,8 @@
     "locations": [
       "prepare_class_labels lines 132-146",
       "__call__ line 245"
-    ]
+    ],
+    "witness_binding": "__call__ actual prepare_class_labels call expression at line 245"
   },
   "fixed_source": {
     "repository": "huggingface/diffusers",
@@ -25,7 +26,8 @@
     "locations": [
       "prepare_class_labels lines 123-162",
       "__call__ line 275"
-    ]
+    ],
+    "witness_binding": "__call__ actual prepare_class_labels call expression at line 275"
   },
   "upstream_review": {
     "issue_number": 13643,
