@@ -2,12 +2,11 @@
 """Pure-stdlib witness for the fixed Graph WaveNet source commit.
 
 It fetches model.py, checks its digest, AST-extracts gwnet, then executes the
-class with a small shape-only stand-in for the PyTorch operators.  No weights,
-randomness, filesystem paths, or third-party modules are used.
+class with a small shape-and-channel stand-in for the PyTorch operators. No
+weights, randomness, filesystem paths, or third-party modules are used.
 """
 import ast
 import hashlib
-import io
 import json
 import urllib.request
 
@@ -26,8 +25,6 @@ class FakeTensor:
         return self.shape if dim is None else self.shape[dim]
 
     def __getitem__(self, key):
-        # The witness reaches this only after the Conv1d gate in the upstream
-        # forward.  Keep enough indexing semantics for a future fixed path.
         if isinstance(key, tuple):
             shape = list(self.shape)
             for i, part in enumerate(key):
@@ -74,8 +71,12 @@ class Conv2d(Module):
 
     def __call__(self, x):
         if len(x.shape) != 4:
-            raise RuntimeError("Conv2d expected rank 4, got rank %d" % len(x.shape))
-        b, _, nodes, length = x.shape
+            raise RuntimeError("Conv2d expected rank 4 (N,C,H,W), got rank %d" % len(x.shape))
+        b, c, nodes, length = x.shape
+        if c != self.in_channels:
+            raise RuntimeError(
+                "Conv2d expected %d input channels, got %d" % (self.in_channels, c)
+            )
         temporal = length - self.dilation * (self.kernel_size[1] - 1)
         if temporal <= 0:
             raise RuntimeError("Conv2d temporal output is non-positive")
@@ -92,10 +93,15 @@ class Conv1d(Module):
     def __call__(self, x):
         if len(x.shape) != 3:
             raise RuntimeError("Conv1d expected rank 3 (N,C,L), got rank %d" % len(x.shape))
-        length = x.shape[2] - self.dilation * (self.kernel_size[0] - 1)
-        if length <= 0:
+        b, c, length = x.shape
+        if c != self.in_channels:
+            raise RuntimeError(
+                "Conv1d expected %d input channels, got %d" % (self.in_channels, c)
+            )
+        out_len = length - self.dilation * (self.kernel_size[0] - 1)
+        if out_len <= 0:
             raise RuntimeError("Conv1d temporal output is non-positive")
-        return FakeTensor((x.shape[0], self.out_channels, length))
+        return FakeTensor((b, self.out_channels, out_len))
 
 
 class BatchNorm2d(Module):
@@ -152,44 +158,81 @@ class F:
         return x
 
 
-def extract_and_execute(source):
+def extract_gwnet(source):
     tree = ast.parse(source, filename="model.py")
     target = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "gwnet")
     module = ast.Module(body=[target], type_ignores=[])
+    ast.fix_missing_locations(module)
     namespace = {"nn": NN(), "torch": Torch(), "F": F()}
-    exec(compile(module, "model.py::gwnet", "exec"), namespace, namespace)
+    exec(compile(module, "model.py", "exec"), namespace)
     return namespace["gwnet"]
 
 
 def main():
     with urllib.request.urlopen(SOURCE_URL, timeout=30) as response:
-        source = response.read()
-    digest = hashlib.sha256(source).hexdigest()
+        raw = response.read()
+    digest = hashlib.sha256(raw).hexdigest()
     if digest != EXPECTED_SHA256:
-        raise SystemExit("source sha256 mismatch: %s" % digest)
+        raise RuntimeError(f"source SHA-256 mismatch: {digest}")
+    gwnet = extract_gwnet(raw.decode("utf-8"))
 
-    GWN = extract_and_execute(source.decode("utf-8"))
-    model = GWN(
-        device="cpu", num_nodes=3, supports=[], gcn_bool=False,
-        addaptadj=False, in_dim=2, out_dim=12, residual_channels=4,
-        dilation_channels=4, skip_channels=4, end_channels=4,
-        kernel_size=2, blocks=1, layers=1,
+    model = gwnet(
+        device="cpu",
+        num_nodes=3,
+        dropout=0.0,
+        supports=None,
+        gcn_bool=False,
+        addaptadj=False,
+        in_dim=2,
+        out_dim=12,
+        residual_channels=4,
+        dilation_channels=4,
+        skip_channels=4,
+        end_channels=4,
+        kernel_size=2,
+        blocks=1,
+        layers=1,
     )
     x4 = FakeTensor((1, 2, 3, 8))
-    filter_ok = model.filter_convs[0](x4)
 
-    # Normal API control: Conv1d itself works for its documented rank-3 shape.
+    # Channel check sanity: filter_convs[0] expects 4 channels, so direct x4 (2 channels) must fail.
+    try:
+        model.filter_convs[0](x4)
+    except RuntimeError as exc:
+        direct_x4_check = {"status": "rejected_channel_mismatch", "exception": type(exc).__name__, "message": str(exc)}
+    else:
+        raise AssertionError("filter_convs[0](x4) should fail channel check")
+
+    # Follow model.py L147-L175: project x4 via start_conv to z=(1,4,3,8), then test filter vs gate.
+    z = model.start_conv(x4)
+    assert z.shape == (1, 4, 3, 8), z.shape
+    filter_on_z = model.filter_convs[0](z)
+    assert filter_on_z.shape == (1, 4, 3, 7), filter_on_z.shape
+
+    try:
+        model.gate_convs[0](z)
+    except RuntimeError as exc:
+        gate_on_z = {"status": "triggered_counterexample", "exception": type(exc).__name__, "message": str(exc)}
+    else:
+        raise AssertionError("gate_convs[0](z) should reject 4D tensor")
+
+    # Standalone API controls matching documented contracts.
     conv1d_control = Conv1d(2, 4, 2)(FakeTensor((1, 2, 8)))
     conv2d_control = Conv2d(2, 4, (1, 2))(x4)
+    assert conv1d_control.shape == (1, 4, 7)
+    assert conv2d_control.shape == (1, 4, 3, 7)
 
     result = {
         "source_url": SOURCE_URL,
         "source_sha256": digest,
         "ast_target": "gwnet",
-        "input_shape": x4.shape,
-        "filter_conv2d_control": {"status": "ok", "shape": filter_ok.shape},
-        "conv1d_rank3_control": {"status": "ok", "shape": conv1d_control.shape},
-        "conv2d_rank4_control": {"status": "ok", "shape": conv2d_control.shape},
+        "input_shape": list(x4.shape),
+        "start_conv_z_shape": list(z.shape),
+        "direct_filter_on_raw_x4_channel_check": direct_x4_check,
+        "filter_conv2d_on_z_control": {"status": "ok", "shape": list(filter_on_z.shape)},
+        "gate_conv1d_on_z": gate_on_z,
+        "conv1d_rank3_control": {"status": "ok", "shape": list(conv1d_control.shape)},
+        "conv2d_rank4_control": {"status": "ok", "shape": list(conv2d_control.shape)},
     }
     try:
         model.forward(x4)
@@ -200,7 +243,7 @@ def main():
             "message": str(exc),
         }
     else:
-        result["upstream_forward"] = {"status": "unexpectedly_completed"}
+        raise AssertionError("model.forward(x4) unexpectedly succeeded")
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
 
 

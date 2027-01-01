@@ -8,6 +8,8 @@ URL checks run with curl -fsSI before submission
 200 https://github.com/nnzhan/Graph-WaveNet/issues/14
 200 https://github.com/nnzhan/Graph-WaveNet/issues/34
 200 https://github.com/nnzhan/Graph-WaveNet/issues/47
+200 https://github.com/pytorch/pytorch/blob/v1.10.2/aten/src/ATen/native/Convolution.cpp
+200 https://github.com/pytorch/pytorch/blob/v1.11.0/aten/src/ATen/native/Convolution.cpp
 Fixed source commit: 6b162e80c59a1d494809252eca055cff93dc66b1
 Source SHA-256: f357319260657716c18916d691d31179e2380dcb882b9c41556c9a55912f1059
 Relevant source lines: model.py 101-117 (filter_convs uses Conv2d; gate_convs, residual_convs, skip_convs use Conv1d with 2-tuple kernels), 171-182 (same rank-4 residual passed to gate_convs and skip_convs)
