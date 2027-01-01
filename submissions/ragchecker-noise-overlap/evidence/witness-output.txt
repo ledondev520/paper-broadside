@@ -25,6 +25,17 @@
         "noise_sensitivity_in_irrelevant": 0.0,
         "noise_sensitivity_in_relevant": 1.0
       }
+    },
+    {
+      "case": "two-claims-mixed",
+      "expected_from_paper": {
+        "noise_sensitivity_in_irrelevant": 1.0,
+        "noise_sensitivity_in_relevant": 0.5
+      },
+      "observed_official_code": {
+        "noise_sensitivity_in_irrelevant": 0.5,
+        "noise_sensitivity_in_relevant": 0.5
+      }
     }
   ],
   "commit": "6091f08c00e676e87a970f2aeb4a23a484746348",

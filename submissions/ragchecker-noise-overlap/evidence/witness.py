@@ -40,7 +40,17 @@ class BoolArray:
 
 
 def _elementwise(left, right, fn):
-    if isinstance(left, list):
+    if isinstance(left, BoolArray):
+        left = left.data
+    if isinstance(right, BoolArray):
+        right = right.data
+    if isinstance(left, list) and isinstance(right, list):
+        if len(left) == 1 and len(right) > 1:
+            left = left * len(right)
+        elif len(right) == 1 and len(left) > 1:
+            right = right * len(left)
+        if len(left) != len(right):
+            raise ValueError(f"shape mismatch: {len(left)} vs {len(right)}")
         return [_elementwise(a, b, fn) for a, b in zip(left, right)]
     return fn(left, right)
 
@@ -153,7 +163,21 @@ def main():
             [["Entailment", "Neutral"]],
             namespace,
         ),
+        run_case(
+            "two-claims-mixed",
+            [["Entailment", "Entailment"], ["Neutral", "Entailment"]],
+            ["Neutral", "Neutral"],
+            [["Entailment", "Neutral"]],
+            namespace,
+        ),
     ]
+    by_name = {c["case"]: c for c in cases}
+    assert by_name["normal-exclusive"]["expected_from_paper"] == {"noise_sensitivity_in_relevant": 0.0, "noise_sensitivity_in_irrelevant": 1.0}
+    assert by_name["normal-exclusive"]["observed_official_code"] == {"noise_sensitivity_in_relevant": 0.0, "noise_sensitivity_in_irrelevant": 1.0}
+    assert by_name["trigger-overlap"]["expected_from_paper"] == {"noise_sensitivity_in_relevant": 1.0, "noise_sensitivity_in_irrelevant": 1.0}
+    assert by_name["trigger-overlap"]["observed_official_code"] == {"noise_sensitivity_in_relevant": 1.0, "noise_sensitivity_in_irrelevant": 0.0}
+    assert by_name["two-claims-mixed"]["expected_from_paper"] == {"noise_sensitivity_in_relevant": 0.5, "noise_sensitivity_in_irrelevant": 1.0}
+    assert by_name["two-claims-mixed"]["observed_official_code"] == {"noise_sensitivity_in_relevant": 0.5, "noise_sensitivity_in_irrelevant": 0.5}
     print(json.dumps({
         "source_url": URL,
         "commit": COMMIT,
