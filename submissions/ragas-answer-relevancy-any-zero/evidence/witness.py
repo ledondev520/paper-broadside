@@ -65,35 +65,50 @@ def fetch_and_extract(commit):
 
 
 def run(method):
-    metric = SimpleNamespace(calculate_similarity=lambda question, generated: _Vector([0.8] * len(generated)))
-    normal = [SimpleNamespace(question="q1", noncommittal=0), SimpleNamespace(question="q2", noncommittal=0), SimpleNamespace(question="q3", noncommittal=0)]
-    mixed = [SimpleNamespace(question="q1", noncommittal=0), SimpleNamespace(question="q2", noncommittal=1), SimpleNamespace(question="q3", noncommittal=0)]
-    all_noncommittal = [SimpleNamespace(question="q1", noncommittal=1), SimpleNamespace(question="q2", noncommittal=1), SimpleNamespace(question="q3", noncommittal=1)]
-    row = {"user_input": "q"}
-    return {
-        "normal_all_committal": method(metric, normal, row),
-        "mixed_one_noncommittal": method(metric, mixed, row),
-        "all_noncommittal": method(metric, all_noncommittal, row),
-    }
+    metric = SimpleNamespace(
+        calculate_similarity=lambda question, generated: _Vector([0.8] * len(generated))
+    )
+    row = {"user_input": "q", "response": "同一条回答"}
+    table = {}
+    for first in (0, 1):
+        for second in (0, 1):
+            for third in (0, 1):
+                flags = (first, second, third)
+                generated = [
+                    SimpleNamespace(question=f"q{index}", noncommittal=flag)
+                    for index, flag in enumerate(flags, 1)
+                ]
+                table["".join(str(flag) for flag in flags)] = method(metric, generated, row)
+    return table
 
 
 def main():
     old_method, old_digest = fetch_and_extract(OLD_SHA)
     fix_method, fix_digest = fetch_and_extract(FIX_SHA)
-    old = run(old_method)
-    fixed = run(fix_method)
+    old_table = run(old_method)
+    fixed_table = run(fix_method)
+    for combination in ("000", "111"):
+        assert abs(old_table[combination] - fixed_table[combination]) < 1e-12
+    for combination in ("001", "010", "011", "100", "101", "110"):
+        assert abs(old_table[combination] - 0.0) < 1e-12
+        assert abs(fixed_table[combination] - 0.8) < 1e-12
+    assert abs(old_table["000"] - 0.8) < 1e-12
+    assert abs(old_table["111"] - 0.0) < 1e-12
     result = {
         "old_commit": OLD_SHA,
         "old_source_sha256": old_digest,
         "fixed_commit": FIX_SHA,
         "fixed_source_sha256": fix_digest,
-        "old_result": old,
-        "fixed_result": fixed,
-        "expected": {
-            "normal_all_committal": 0.8,
-            "mixed_one_noncommittal": "old=0.0, fixed=0.8",
-            "all_noncommittal": 0.0,
+        "similarities": [0.8, 0.8, 0.8],
+        "combination_table": {
+            combination: {
+                "old": old_table[combination],
+                "fixed": fixed_table[combination],
+            }
+            for combination in sorted(old_table)
         },
+        "mixed_combinations": 6,
+        "mixed_combinations_note": "6/8 are constructed combinations only and do not estimate real evaluation frequency.",
     }
     print(json.dumps(result, sort_keys=True, indent=2))
 

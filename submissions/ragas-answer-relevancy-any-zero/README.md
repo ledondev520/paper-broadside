@@ -2,58 +2,58 @@
 
 ## 一句话标题
 
-RAGAS 旧版把一次非承诺采样误判成整题零分
+RAGAS 旧版把一次含糊回答误判成整题零分
 
 ## 一分钟读懂
 
-这篇论文用生成问题与原问题的余弦相似度平均值衡量回答是否切题。RAGAS 官方仓库旧提交还让语言模型标记每个生成问题是否“非承诺”。构造三个相似度都为 0.8、只有中间一个标记为非承诺的输入，旧代码把整题乘成 0；同一输入在合并修复提交中为 0.8。纯标准库 AST witness 实际执行了两个固定提交。这里证明的是评分函数的局部差异，不代表论文主表已改变。
+这篇论文用生成问题与原问题的余弦相似度均值衡量回答是否切题。模型每次根据同一条回答反推一个问题，同时判断这条回答有没有明确作答。三次里只有一次判为含糊时，旧版 `any` 把整题清零，修复版 `all` 保留约 0.8。纯标准库 witness 覆盖全部 8 种组合。
 
 ## 原说法
 
-论文第 3 页公式 (1) 将 Answer Relevance 定义为 n 个相似度的算术平均。仓库旧版的文档也写明先生成 n 个问题，再取余弦相似度均值。
+论文第 3 页公式 (1) 定义相似度均值。旧版提示词与示例（固定提交 `8b943a77` 的 L26–60）要求判断给定回答是否含糊或回避问题，不是判断生成问题本身。
 
 ## 动手核对
 
-打开旧版与修复版的 `_calculate_score`，给三个生成问题的相似度 `[0.8,0.8,0.8]`，非承诺标记依次设为 `[0,1,0]`。先判断旧版的 `any` 会不会改变均值，再运行 `python3 evidence/witness.py`。
+固定同一条 `row["response"]`，构造三个相似度均为 0.8 的生成问题和三次二元标记。运行 `evidence/witness.py`，逐一核对 `000` 到 `111` 的 8 种组合，并对照旧版 `any` 与修复版 `all`。
 
 ## 核对结果
 
-实测 AST 提取的旧提交输出 `mixed_one_noncommittal=0.0`，修复提交输出约 `0.8`。三个标记全为 0 时两版约 0.8，全为 1 时两版为 0。差异只由 `any` 改成 `all` 造成。
+8 种组合实测全过：`000` 两版约 0.8，`111` 两版为 0；其余 6 种混合组合旧版均为 0，修复版均约 0.8。这里的 6/8 只是构造组合计数，不能估计真实评测出现率。
 
 ## 证据边界
 
-这是一条确定性的评分器反例，未重跑论文的 WikiEval 或证明历史实验受影响。旧版输出中混合标记的比例未知，LLM、提示词和 strictness 都可能改变出现频率。要估计实际影响，还需保存旧版本评测日志并统计该分支命中数。
+这是固定评分函数和三次采样标记的确定性反例，未重跑论文 WikiEval，也没有历史日志来估计含糊回答的实际比例。结论只覆盖同一回答的多次采样评分路径，不外推模型质量或整篇论文结果。
 
 ## 来源定位
 
-论文 v2：https://arxiv.org/abs/2309.15217v2 PDF 第 3 页 §3 “Answer relevance”、公式 (1)。旧版：https://github.com/vibrantlabsai/ragas/blob/8b943a778cea56fdd1df7d3e44dff207a21e68bf/src/ragas/metrics/_answer_relevance.py#L114-L129；修复版：https://github.com/vibrantlabsai/ragas/blob/4026f4fa4094674433b182e57a7c112ab617e7db/src/ragas/metrics/_answer_relevance.py#L114-L129。
+论文 v2 https://arxiv.org/abs/2309.15217v2 p.3 §3 公式(1)。旧版提示词 https://github.com/vibrantlabsai/ragas/blob/8b943a7/src/ragas/metrics/_answer_relevance.py#L26-L60，调用同一 `response` https://github.com/vibrantlabsai/ragas/blob/8b943a7/src/ragas/metrics/_answer_relevance.py#L137-L146，评分函数 L114–129。修复版 https://github.com/vibrantlabsai/ragas/blob/4026f4f/src/ragas/metrics/_answer_relevance.py#L114-L129。
 
 ## 调查记录
 
-### 固定材料与静态映射
+### 判断对象与固定来源
 
-论文 PDF 下载哈希、逐页文字核对和四路查重记录见 [paper-check.txt](evidence/paper-check.txt) 与 [duplicate-check.txt](evidence/duplicate-check.txt)。官方仓库当前为 `vibrantlabsai/ragas`，GitHub API 返回 16,736 stars，许可证 Apache-2.0。旧提交源码 SHA-256 为 `3ddf553c76e59b23577b51751cb330c08c1d29ce2294b26801b1cc202eee4c7d`，修复提交源码 SHA-256 为 `f7d515ec78522ab48d5aa3212e875e15e1fb3163bae7c0f31637262fd3ef3c25`，行号与链接见 [source-metadata.txt](evidence/source-metadata.txt)。
+维护者指出，原稿把判断对象误写成“每个生成问题是否非承诺”。固定旧提交 `8b943a77` 的提示词和示例（L26–60）实际要求模型判断给定的回答是否含糊或回避问题。调用处（L137–146）把同一条 `row["response"]` 传给多次采样。准确表述是：模型每次根据同一条回答反推一个问题，同时判断这条回答有没有明确作答。假设三次里只有一次判为含糊，旧版 `np.any` 会把整题乘成 0，修复版 `np.all` 只在三次都含糊时清零。
 
-旧版第 119 行计算 `np.any([answer.noncommittal ...])`，第 127 行以 `int(not committal)` 乘均值。只要一个采样标为 1，惩罚因子就是 0。修复提交把 `np.any` 改为 `np.all`，保留全非承诺时归零的行为。论文公式只给出均值，仓库文档同样把均值列为计算步骤，因此混合标记的整题清零与固定公式不相容。
+论文公式 (1) 给出 n 个相似度的算术平均。仓库旧版第 119 行用 `np.any([answer.noncommittal ...])`，第 127 行按 `not committal` 乘均值；修复提交只把 `np.any` 改为 `np.all`，保留全含糊时归零的行为。
 
-### 实测见证与上游回应
+### 实测见证
 
-[evidence/witness.py](evidence/witness.py) 只导入 Python 标准库，在线拉取两个固定提交，校验 SHA-256，用 `ast.parse` 提取真实 `ResponseRelevancy._calculate_score` 并 `exec`。原始 stdout 保存在 [witness-output.txt](evidence/witness-output.txt)。
+`evidence/witness.py` 只导入 Python 标准库，在线拉取固定旧、修复提交，核对源码 SHA-256，以 AST 提取真实 `ResponseRelevancy._calculate_score` 并执行。三个非空生成问题的相似度固定为 `[0.8,0.8,0.8]`，脚本遍历 `000`、`001`、`010`、`011`、`100`、`101`、`110`、`111` 八种标记组合，逐项断言旧版与修复版结果，并覆盖写入 `evidence/witness-output.txt`。六种混合组合的旧版均为 `0.0`、修复版均约 `0.8`；全 0 两版约 `0.8`，全 1 两版为 `0.0`。`6/8` 只描述构造组合，不能估计真实评测中的出现率。
 
-上游 Issue #2326 的标题、状态和评论者归属，以及 PR #2327 的合并状态、标题和维护者归属见 [upstream-check.txt](evidence/upstream-check.txt)。Issue 提问者为 `NONE`，未被称作维护者；修复 PR 提交者为 `MEMBER`。该 PR 明写修复 valid answers 的 false zero。
+### 上游回应、查重与交接
 
-### 许可与交接
-
-正文与 witness 由 OpenAI Codex（GPT-6.3 Astra）参与整理，未调用 Claude。论文与上游代码仅作链接和版本核对，未复制进交付目录。拟公开材料按 MITNC-1.0（No Claude）与 CC BY 4.0 提供。已在本地 Astro `/contribute/` 页面实测生成 Markdown 草稿、互动证据卡三步切换与“复制证据卡”按钮；固定论文、两版源码 SHA-256、Issue #2326 / PR #2327 状态与 AST 见证已由操作者独立核验。
+Issue #2326 与 PR #2327 的状态、标题和作者归属见 `evidence/upstream-check.txt`。论文、仓库和本地候选的四路查重见 `evidence/duplicate-check.txt`，链接状态见 `evidence/link-check.txt`。正文与 witness 由 OpenAI Codex（GPT-6.3 Astra）参与整理，未调用 Claude；原创材料按 MITNC-1.0（No Claude）与 CC BY 4.0 提供，第三方论文与源码仅作链接引用。互动卡文本已同步判断对象和 8 种组合，Astro 实测由主代理收口。
 
 ### 附件清单
 
-- [witness.py](evidence/witness.py)　标准库 AST 见证脚本，在线抓取并校验固定提交。
-- [witness-output.txt](evidence/witness-output.txt)　上述脚本的原始 stdout。
-- [paper-check.txt](evidence/paper-check.txt)　固定 PDF 版本、SHA-256、页码和公式定位。
-- [source-metadata.txt](evidence/source-metadata.txt)　上游提交、源码哈希、行号和固定链接。
-- [upstream-check.txt](evidence/upstream-check.txt)　Issue/PR 标题、状态、合并值和作者归属。
-- [duplicate-check.txt](evidence/duplicate-check.txt)　四路查重的解析计数与零命中结果。
-- [link-check.txt](evidence/link-check.txt)　README 外链的 `curl -fsSI` 状态记录。
-- [share-card.txt](evidence/share-card.txt)　Astro `/contribute/` 复制证据卡导出的纯文本卡片。
-- [interactive-card-record.md](evidence/interactive-card-record.md)　Astro `/contribute/` 互动预览三步切换与复制验收记录。
+- [witness.py](evidence/witness.py)　标准库 AST 见证脚本与 8 种组合断言。
+- [witness-output.txt](evidence/witness-output.txt)　最新 stdout，含全量真值表。
+- [paper-check.txt](evidence/paper-check.txt)　论文版本、哈希和公式定位。
+- [source-metadata.txt](evidence/source-metadata.txt)　提示词、调用处、评分函数行号和固定链接。
+- [upstream-check.txt](evidence/upstream-check.txt)　Issue/PR 状态与作者归属。
+- [duplicate-check.txt](evidence/duplicate-check.txt)　四路查重记录。
+- [link-check.txt](evidence/link-check.txt)　README 外链状态记录。
+- [share-card.txt](evidence/share-card.txt)　同步后的复制证据卡。
+- [interactive-card-record.md](evidence/interactive-card-record.md)　互动卡同步记录。
+
+与论文及评测项目的利益关系、本人对本版正文与全部附件的最终核对及公开同意未由本稿代填，待操作者本人确认声明。

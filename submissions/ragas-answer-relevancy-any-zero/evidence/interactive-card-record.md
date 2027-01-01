@@ -1,10 +1,6 @@
-# Astro `/contribute/` 互动证据卡验收记录
+# Astro `/contribute/` 互动证据卡同步记录
 
-- 验收对象：`ragas-answer-relevancy-any-zero`
-- 验收入口：本地构建的 Astro `/contribute/` 页面
-- 表单校验：七项必填字段均通过长度与非空校验（错误提示为空，`previewHidden: false`）
-- 互动步骤切换：
-  1. `原说法`：`aria-pressed="true"`，其余为 `false`
-  2. `动手核对`：`aria-pressed="true"`，其余为 `false`
-  3. `揭晓结果`：`aria-pressed="true"`，其余为 `false`
-- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，导出文本长度 `1037` 字符，已保存为 `evidence/share-card.txt`。
+- 对象：`ragas-answer-relevancy-any-zero`
+- 本次同步：全文改为判断同一条 `row["response"]` 回答是否含糊，补入固定旧提交的提示词 L26–60 与调用处 L137–146。
+- `动手核对` 与 `核对结果` 已改为展示 `000`–`111` 全部 8 种组合，并注明 6/8 仅为构造组合，不能估计真实出现率。
+- 三步文案已与 README、`evidence/share-card.txt` 和最新 witness 输出对齐。Astro 页面实际重测与复制长度由主代理按这版文件收口，当前记录不代填操作者本人最终核对、公开同意或利益关系声明。
