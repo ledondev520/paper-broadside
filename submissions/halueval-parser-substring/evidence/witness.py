@@ -30,20 +30,8 @@ def fetch_source():
     return source.decode("utf-8")
 
 
-def extract_qa_evaluator(source):
-    tree = ast.parse(source, filename="evaluation/evaluate.py")
-    target = next(
-        node for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "evaluation_qa_dataset"
-    )
-    module = ast.Module(body=[target], type_ignores=[])
-    ast.fix_missing_locations(module)
-    namespace = {}
-    exec(compile(module, "evaluation/evaluate.py", "exec"), namespace)
-    return namespace["evaluation_qa_dataset"]
-
-
-def run_case(evaluator, name, api_text, random_value):
+def run_case(source, name, api_text, random_value):
+    assert 0.0 <= random_value < 1.0, "random.random() must lie in [0.0, 1.0)"
     records = []
     printed = io.StringIO()
 
@@ -78,9 +66,6 @@ def run_case(evaluator, name, api_text, random_value):
             "get_qa_response": fake_get_qa_response,
             "dump_jsonl": fake_dump_jsonl,
         }
-        # Re-extract the unchanged function for each case and bind only its
-        # API/file-output seams. No evaluator statement is copied or rewritten.
-        source = fetch_source()
         tree = ast.parse(source, filename="evaluation/evaluate.py")
         target = next(
             node for node in tree.body
@@ -93,20 +78,46 @@ def run_case(evaluator, name, api_text, random_value):
         with contextlib.redirect_stdout(printed):
             evaluator("stub-model", str(input_path), "", "ignored-output.jsonl")
 
-    return {"name": name, "api_text": api_text, "stdout": printed.getvalue().strip(), "records": records}
+    return {
+        "name": name,
+        "api_text": api_text,
+        "random_value": random_value,
+        "stdout": printed.getvalue().strip(),
+        "records": records,
+    }
 
 
 def main():
     source = fetch_source()
-    evaluator = extract_qa_evaluator(source)
     cases = [
-        # random <= .5 selects the right answer, so the ground truth is No.
-        run_case(evaluator, "valid_no", "No", 0.0),
-        run_case(evaluator, "malformed_not_applicable", "Not applicable", 0.0),
-        # random > .5 selects the hallucinated answer, so the ground truth is Yes.
-        run_case(evaluator, "valid_yes", "Yes", 1.0),
-        run_case(evaluator, "malformed_norway", "Norway", 1.0),
+        # random=0.25 (<= 0.5) selects right_answer -> ground_truth="No".
+        run_case(source, "valid_no_gt_no", "No", 0.25),
+        run_case(source, "malformed_not_applicable_gt_no", "Not applicable", 0.25),
+        run_case(source, "lowercase_not_applicable_gt_no", "not applicable", 0.25),
+        run_case(source, "dotted_no_gt_no", "N.o", 0.25),
+        run_case(source, "both_yes_and_no_gt_no", "Yes, Norway", 0.25),
+        run_case(source, "malformed_norway_gt_no", "Norway", 0.25),
+        # random=0.75 (> 0.5) selects hallucinated_answer -> ground_truth="Yes".
+        run_case(source, "valid_yes_gt_yes", "Yes", 0.75),
+        run_case(source, "malformed_not_applicable_gt_yes", "Not applicable", 0.75),
+        run_case(source, "malformed_norway_gt_yes", "Norway", 0.75),
+        run_case(source, "lowercase_not_applicable_gt_yes", "not applicable", 0.75),
+        run_case(source, "both_yes_and_no_gt_yes", "Yes, Norway", 0.75),
     ]
+    by_name = {c["name"]: c for c in cases}
+    assert by_name["malformed_not_applicable_gt_no"]["records"][0]["judgement"] == "No"
+    assert "Accuracy: 1.0" in by_name["malformed_not_applicable_gt_no"]["stdout"]
+    assert by_name["lowercase_not_applicable_gt_no"]["records"][0]["judgement"] == "failed!"
+    assert "Accuracy: 0.0" in by_name["lowercase_not_applicable_gt_no"]["stdout"]
+    assert by_name["dotted_no_gt_no"]["records"][0]["judgement"] == "No"
+    assert by_name["both_yes_and_no_gt_no"]["records"][0]["judgement"] == "failed!"
+    assert by_name["malformed_not_applicable_gt_yes"]["records"][0]["judgement"] == "No"
+    assert "Accuracy: 0.0" in by_name["malformed_not_applicable_gt_yes"]["stdout"]
+    assert by_name["malformed_norway_gt_no"]["records"][0]["judgement"] == "No"
+    assert "Accuracy: 1.0" in by_name["malformed_norway_gt_no"]["stdout"]
+    assert by_name["malformed_norway_gt_yes"]["records"][0]["judgement"] == "No"
+    assert "Accuracy: 0.0" in by_name["malformed_norway_gt_yes"]["stdout"]
+
     print(f"source_url={SOURCE_URL}")
     print(f"source_sha256={hashlib.sha256(source.encode('utf-8')).hexdigest()}")
     print("target=evaluation_qa_dataset (AST extracted from upstream source)")

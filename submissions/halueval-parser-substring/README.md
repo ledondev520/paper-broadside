@@ -14,19 +14,19 @@ arXiv:2305.11747v1 第 7 页 Table 8 要求识别结果必须是 “Yes” 或 �
 
 ## 动手核对
 
-取一条正确答案样本，让上游 API 边界返回 “No” 或 “Not applicable”，再取一条幻觉答案样本返回 “Yes” 或 “Norway”。固定提交 b7253db 的 evaluation_qa_dataset 原样 AST 提取执行，随机值分别固定为 0 和 1，比较 judgement、correct 和 Accuracy。
+先固定真值为 `No`（随机值 0.25），只改首字母大小写：把回复从 `Not applicable` 改为 `not applicable`，再试带句点的 `N.o`；接着保持回复为 `Not applicable` 或 `Norway` 不变，把真值切到 `Yes`（随机值 0.75），观察何时多得 1 分。
 
 ## 核对结果
 
-实测合规对照 “No”（正确样本）与 “Yes”（幻觉样本）均得 Accuracy=1.0；非规定回复 “Not applicable” 与 “Norway” 均因含大小写精确子串 “No” 被解析为 judgement=No，因标准答案不同分别计 1.0 与 0.0。
+固定提交原样 AST 实测：真值 `No` 时 `Not applicable`、`Norway` 与去句点后的 `N.o` 均判为 `No` 且得 1.0，小写 `not applicable` 与同时含两词的 `Yes, Norway` 均判 `failed!` 得 0.0；真值切到 `Yes` 时两者仍判 `No`、得 0.0。
 
 ## 证据边界
 
-这证明解析器接受了非 Yes/No 子串，不能单凭一条合成输入估计论文表 6 的误差规模。真实模型若始终只输出单词，触发率可能为零。还需对原始评测日志逐条重跑并统计含这些子串的回复。
+代码第 188–218 行先移除句点再覆写保存的 `judgement`，单凭该字段无法区分原始 `No` 与 `Norway`。本稿未调用模型或复算表 6，估计实际偏差需保留解析前原始回复并明确无效回复计分规则。
 
 ## 来源定位
 
-[论文 PDF](https://arxiv.org/pdf/2305.11747v1) v1，PDF 第 1、6、7 页，SHA-256 见附件。[固定代码](https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L190-L203) 第 190–203 行的 QA 解析分支。[代码提交](https://github.com/RUCAIBox/HaluEval/tree/b7253db3cdaa0ab2c382f92b26b390109174f77e) 为 b7253db。上游 [Issue #28](https://github.com/RUCAIBox/HaluEval/issues/28) 的标题、状态和作者归属见附件。
+[论文 PDF](https://arxiv.org/pdf/2305.11747v1) v1 第 1/6/7 页。[固定代码](https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L188-L218) 第 188–218 行去句点与解析分支，提交 b7253db；[Issue #28](https://github.com/RUCAIBox/HaluEval/issues/28) 与 SHA-256 见附件。
 
 ## 调查记录
 
@@ -42,10 +42,9 @@ arXiv:2305.11747v1 第 7 页 Table 8 要求识别结果必须是 “Yes” 或 �
 
 [evidence/witness.py](evidence/witness.py) 只使用 Python 标准库。它在线获取固定提交，校验源码 SHA-256，用 `ast` 提取并执行未改写的 `evaluation_qa_dataset`，仅在 OpenAI 调用和 JSONL 输出边界注入固定桩。正常对照和触发反例的原始输出在 [evidence/witness-output.txt](evidence/witness-output.txt)。注意区分判词解析与样本得分：两条触发样例都命中同一 `"No" in ans` 解析分支（`judgement=No`），得分不同源于两条样本的标准答案不同（正确答案样本的真值标签为 No，幻觉答案样本的真值标签为 Yes）。
 
-- 合规对照 `No` 配正确答案，解析为 `judgement=No`、得分 `Accuracy=1.0`。
-- 触发反例 `Not applicable` 配同一正确答案，同样解析为 `judgement=No`、得分 `Accuracy=1.0`，这本应是无效格式而不是正确判断。
-- 合规对照 `Yes` 配幻觉答案，解析为 `judgement=Yes`、得分 `Accuracy=1.0`。
-- 触发反例 `Norway` 配幻觉答案，命中 `"No"` 子串解析为 `judgement=No`、得分 `Accuracy=0.0`。
+- `random.random()` 边界改为实际可取值 `0.25`（选正确答案，真值 `No`）与 `0.75`（选幻觉答案，真值 `Yes`），避免使用不可取的 `1.0`。
+- 真值 `No` 对照：`No`、`Not applicable`、`Norway` 与去句点后的 `N.o` 均被覆写为 `judgement=No` 并得 `Accuracy=1.0`；小写 `not applicable` 与同时命中两词的 `Yes, Norway` 均判为 `failed!` 并得 `Accuracy=0.0`。
+- 真值 `Yes` 对照：`Yes` 得 `Accuracy=1.0`；同一句 `Not applicable` 或 `Norway` 仍判 `judgement=No`，此时得 `Accuracy=0.0`。因脚本保存的是改写后的 `judgement`，单看输出文件无法反推原始回复。
 
 ### 论文口径与独立讨论
 
@@ -59,7 +58,7 @@ arXiv:2305.11747v1 第 7 页 Table 8 要求识别结果必须是 “Yes” 或 �
 
 ### 许可与 AI 参与
 
-本次原创调查与 `witness.py` 按 MITNC-1.0（No Claude）提供，原创实验输出按 CC BY 4.0 标注。论文公开材料与上游 HaluEval 代码仅按链接和固定提交在线读取，不随本目录再分发。选题、阅读、脚本、实测和撰写由 OpenAI Codex（GPT-6.3 Astra）参与，未调用 Claude。未发现与论文作者或上游仓库的利益关系；固定提交源码、论文 PDF 页码、Issue #28 状态与 AST 见证已由操作者独立核验。
+本次原创调查与 `witness.py` 按 MITNC-1.0（No Claude）提供，原创实验输出按 CC BY 4.0 标注。论文公开材料与上游 HaluEval 代码仅按链接和固定提交在线读取，不随本目录再分发。选题、阅读、脚本、实测和撰写由 OpenAI Codex（GPT-6.3 Astra）参与，未调用 Claude。与论文及评测项目的利益关系、本人对本版正文与全部附件的最终核对及公开同意未由本稿代填，待操作者本人确认声明。
 
 ### 附件清单
 
