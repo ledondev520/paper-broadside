@@ -59,4 +59,4 @@ AST 实跑的旧版为 `[32,32,36,36]`，正确排列的重叠求和为 `[24,28,
 - [`evidence/share-card.txt`](evidence/share-card.txt)　同步后的互动卡文本，MITNC-1.0
 - [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　互动卡记录，MITNC-1.0
 
-本调查由 OpenAI Codex（GPT-6.3 Astra）参与检索、AST witness 编写和文字整理，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创实验记录按 CC BY 4.0 提供。互动卡文本已同步三路数值与 24/32 手算，Astro 实测由主代理收口。与论文及评测项目的利益关系、本人对本版正文与全部附件的最终核对及公开同意未由本稿代填，待操作者本人确认声明。
+本调查由 OpenAI Codex（GPT-6.3 Astra）参与检索、AST witness 编写和文字整理，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创实验记录按 CC BY 4.0 提供。互动卡文本已同步三路数值与 24/32 手算，Astro 实测已在正式入口完成。操作者确认声明发布在对应 PR 讨论中。
