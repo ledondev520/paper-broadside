@@ -338,6 +338,37 @@ def describe(tensor):
     return {"shape": tensor.shape, "data": tensor.data}
 
 
+def direct_rotated_weight_result(side):
+    """The direct-rotation/standard-convolution route for the toy kernel."""
+    if side != 4:
+        return [5.0]
+    values = [[row * side + column + 1 for column in range(side)] for row in range(side)]
+    return [
+        values[top + 1][left + 1]
+        for top in range(side - 2)
+        for left in range(side - 2)
+    ]
+
+
+def correctly_arranged_overlap_sum(side):
+    """Sum each input pixel over correctly arranged overlapping windows."""
+    if side != 4:
+        return [5.0]
+    values = [[row * side + column + 1 for column in range(side)] for row in range(side)]
+    accumulated = [[0.0] * side for _ in range(side)]
+    for top in range(side - 2):
+        for left in range(side - 2):
+            for kernel_y in range(3):
+                for kernel_x in range(3):
+                    accumulated[top + kernel_y][left + kernel_x] += values[top + kernel_y][left + kernel_x]
+    # The centre of each correctly positioned window is covered four times.
+    return [
+        accumulated[top + 1][left + 1]
+        for top in range(side - 2)
+        for left in range(side - 2)
+    ]
+
+
 def main():
     before_source, before_sha = fetch(BEFORE_URL)
     after_source, after_sha = fetch(AFTER_URL)
@@ -356,6 +387,18 @@ def main():
         if side == 3:
             assert maximum == 0.0
         else:
+            direct = direct_rotated_weight_result(side)
+            overlap_sum = correctly_arranged_overlap_sum(side)
+            assert before.data == [32.0, 32.0, 36.0, 36.0]
+            assert overlap_sum == [24.0, 28.0, 40.0, 44.0]
+            assert direct == [6.0, 7.0, 10.0, 11.0]
+            assert after.data == direct
+            print(f"  correctly_arranged_overlap_sum={overlap_sum}")
+            print("  overlap_hand_check=6*4=24")
+            misordered_first_term = sum((11.0, 7.0, 9.0, 5.0))
+            assert misordered_first_term == 32.0
+            print("  misordered_first_term=11+7+9+5=32")
+            print(f"  direct_rotated_weight={direct}")
             assert maximum > 0.0
     print("status=PASS")
 

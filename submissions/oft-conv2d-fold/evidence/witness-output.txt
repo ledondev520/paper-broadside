@@ -12,4 +12,8 @@ case=trigger_overlap side=4
   before={'shape': (1, 1, 2, 2), 'data': [32.0, 32.0, 36.0, 36.0]}
   after={'shape': (1, 1, 2, 2), 'data': [6.0, 7.0, 10.0, 11.0]}
   max_abs_difference=26.0
+  correctly_arranged_overlap_sum=[24.0, 28.0, 40.0, 44.0]
+  overlap_hand_check=6*4=24
+  misordered_first_term=11+7+9+5=32
+  direct_rotated_weight=[6, 7, 10, 11]
 status=PASS
