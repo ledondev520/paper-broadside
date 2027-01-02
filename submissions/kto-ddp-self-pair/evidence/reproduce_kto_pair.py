@@ -4,7 +4,7 @@ Only the Python standard library is used. The upstream method is extracted by AS
 and executed unchanged against a tiny protocol-compatible fake loader.
 """
 from __future__ import annotations
-import argparse, ast, hashlib, json, pathlib, tempfile
+import argparse, ast, hashlib, json, pathlib
 
 EXPECTED_SHA256 = "f98dd994ac039e2aea23f4f78f07aed5dfe557aeb3a25b8d92286cffdf04648a"
 
@@ -64,8 +64,12 @@ def extract_iter(path: pathlib.Path):
 
 def run_case(upstream_iter, name, items, **kwargs):
     loader = FakeLoader(upstream_iter, items, **kwargs)
-    outputs = list(upstream_iter(loader))
-    return {"name": name, "calls": loader.calls, "outputs": outputs}
+    generator = upstream_iter(loader)
+    outputs, shifts = [], []
+    for output in generator:
+        outputs.append(output)
+        shifts.append(list(generator.gi_frame.f_locals["indices"]))
+    return {"name": name, "calls": loader.calls, "outputs": outputs, "local_indices": shifts}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -89,18 +93,25 @@ def main():
         run_case(fn, "normal_microbatch_2", [
             (e0, "y0", "chosen", 1), (e1, "y1", "rejected", -1)
         ], microbatch_size=2, num_processes=1),
-        run_case(fn, "ddp_counterexample_microbatch_1", [
+        run_case(fn, "rank_0", [
             (e0, "y0", "chosen", 1)
+        ], microbatch_size=1, num_processes=2),
+        run_case(fn, "rank_1", [
+            (e1, "y1", "rejected", -1)
         ], microbatch_size=1, num_processes=2),
         run_case(fn, "skip_branch", [
             (e0, "y0", "chosen", 1)
         ], microbatch_size=1, num_processes=2, num_skip=1),
     ]
     normal = cases[0]["calls"]
-    counter = cases[1]["calls"]
+    assert cases[0]["local_indices"] == [[1, 0]]
     assert [x["generation"] for x in normal if x["prefix"] == "KL"] == ["y1", "y0"]
-    assert [x["generation"] for x in counter if x["prefix"] == "KL"] == ["y0"], counter
-    assert not cases[2]["outputs"] and not cases[2]["calls"]
+    for rank, case in enumerate(cases[1:3]):
+        case["rank"] = rank
+        assert case["local_indices"] == [[0]]
+        pairs = [(x["prompt"], x["generation"]) for x in case["calls"] if x["prefix"] == "KL"]
+        assert pairs == [(f"x{rank}", f"y{rank}")]
+    assert not cases[3]["outputs"] and not cases[3]["calls"]
     report = {
         "sha256": got,
         "cases": cases,

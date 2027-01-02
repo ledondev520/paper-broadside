@@ -2,7 +2,7 @@
   "license": {
     "original_code_and_docs": "MITNC-1.0 (No Claude)",
     "original_json_metadata": "CC BY 4.0",
-    "third_party": "fixed HTTPS links and SHA-256 only"
+    "third_party": "Fixed links, hashes and brief attributed code excerpt under original terms. No relicensing."
   },
   "sources": [
     {
