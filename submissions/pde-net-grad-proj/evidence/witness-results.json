@@ -6,6 +6,30 @@
     "exception": "TypeError",
     "message": "'int' object is not iterable"
   },
+  "argument_evaluation": {
+    "available": {
+      "status": "TypeError",
+      "gradient_reads": [
+        0
+      ],
+      "sum_arguments": [
+        0
+      ],
+      "projection_calls": 0
+    },
+    "grad_is_none": {
+      "status": "AttributeError",
+      "gradient_reads": [],
+      "sum_arguments": [],
+      "projection_calls": 0
+    },
+    "empty_orders": {
+      "status": "returned",
+      "gradient_reads": [],
+      "sum_arguments": [],
+      "projection_calls": 0
+    }
+  },
   "free_constraint": {
     "return": null,
     "unchanged": true

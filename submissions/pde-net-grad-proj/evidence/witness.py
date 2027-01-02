@@ -108,6 +108,47 @@ def run(path):
             "message": str(exc),
         }
 
+    # Trace the first subscript access independently from the call to sum.
+    reads, summed, projections = [], [], []
+    class TracedData(list):
+        def __getitem__(self, index):
+            reads.append(index)
+            return super().__getitem__(index)
+
+    def traced_sum(arg):
+        summed.append(arg)
+        return sum(arg)
+
+    def trace(missing=False, empty=False):
+        bank = make_bank(ns, "moment")
+        if empty:
+            bank._order_bank = []
+        if missing:
+            bank.moment.grad = None
+        else:
+            bank.moment.grad.data = TracedData(bank.moment.grad.data)
+        bank._proj_ = lambda *args: projections.append(True)
+        reads.clear()
+        summed.clear()
+        projections.clear()
+        ns["sum"] = traced_sum
+        status = "returned"
+        try:
+            bank.grad_proj()
+        except (AttributeError, TypeError) as error:
+            status = type(error).__name__
+        finally:
+            ns["sum"] = sum
+        return dict(status=status, gradient_reads=list(reads), sum_arguments=list(summed),
+                    projection_calls=len(projections))
+
+    paths = {"available": trace(), "grad_is_none": trace(missing=True),
+             "empty_orders": trace(empty=True, missing=True)}
+    assert paths["available"] == dict(status="TypeError", gradient_reads=[0],
+                                      sum_arguments=[0], projection_calls=0)
+    for key, status in (("grad_is_none", "AttributeError"), ("empty_orders", "returned")):
+        assert paths[key] == dict(status=status, gradient_reads=[], sum_arguments=[], projection_calls=0)
+    results["argument_evaluation"] = paths
     free = make_bank(ns, "free")
     before = copy.deepcopy(free.moment.grad.data)
     free_return = free.grad_proj()
@@ -164,6 +205,10 @@ def run(path):
             for i, order in enumerate(flatten(intended._order_bank))
         ),
     }
+    assert results["moment_constraint"]["exception"] == results["integer_constraint"]["exception"] == "TypeError"
+    assert results["free_constraint"]["unchanged"] and reference_status == "returned"
+    assert results["comparison"]["reference_has_zeroed_lower_moments"]
+    assert all(not any(row.values()) for row in order_counts.values())
     return results
 
 

@@ -15,11 +15,11 @@
 1. PDE-Net 的 learn_variantcoelinear2d.py 行 68–74 和 learn_singlenonlinear2d.py 行 70–76 把 MomentBank.grad_proj 注册到 NumpyFunctionInterface。
 2. aTEAM 固定提交 ca16c5a8cf6f2c9b77797a78b5ef3604b0ef15e3，optim/NFI.py 行 167–177、192–197 在反向梯度展平前调用全部 grad_proj。
 3. 因此 moment 或整数约束进入真实优化反向路径时，会执行 FD.py 的 grad_proj。
-4. grad_proj 的实际表达式把 sum 作用于整数常量 0。Python 标准库对此抛出 TypeError，尚未进入任何矩阵清零操作。
+4. 若阶数非空且第一份梯度可读，grad_proj 的实际表达式把 sum 作用于整数常量 0。Python 标准库对此抛出 TypeError，尚未进入任何矩阵清零操作。
 
 实跑：
-PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream upstream/FD.py --output evidence/witness-results.json
-脚本只用 Python 标准库，通过 AST 提取上游函数并先校验 SHA-256。结果显示 moment 和整数约束均为 TypeError，free 约束返回且数据不变，x_proj 对照分支正常返回，按论文约束写出的参考梯度投影正常返回并清除低阶矩。
+PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py --upstream upstream/FD.py --output evidence/witness-results.json
+脚本只用 Python 标准库，通过 AST 提取上游函数并先校验 SHA-256。若梯度为 None 且阶数非空，先触发 AttributeError。若阶数为空则不执行求和。有可读梯度时，moment 和整数约束均为 TypeError，free 约束返回且数据不变，x_proj 对照分支正常返回，按论文约束写出的参考梯度投影正常返回并清除低阶矩。
 
 附加调用文件哈希：
 - learn_variantcoelinear2d.py SHA-256 b8bdb0b4457ec7976918f25e3d28e62422a2e59001aeaddaafd34b69c27a22fc，固定链接：https://github.com/ZichaoLong/PDE-Net/blob/88516cf56c53e1b3f48e5c2fedf5c2f6e4b584da/learn_variantcoelinear2d.py#L64-L74
