@@ -1,6 +1,3 @@
-Created At: 2026-12-31T17:01:26+08:00
-Completed At: 2026-12-31T17:01:31+08:00
-Showing lines 1-58 of 58
 # 新主张 · How Distance Transform Maps Boost Segmentation CNNs: An Empirical Study（PMLR 121, 2020）
 
 ## 一句话标题
@@ -49,6 +46,8 @@ Eq. (4) 的空间平均已经由 `multiplied.mean()` 完成。旧提交在 `for 
 
 [evidence/dedup-proof.txt](evidence/dedup-proof.txt) 记录本地 `data/cases`、本地 `submissions`、在线 registry 和全量 GitHub PR title+body 四路均为 0 命中。本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，结果见 [evidence/share-card.txt](evidence/share-card.txt) 与 [evidence/interactive-card-record.md](evidence/interactive-card-record.md)。本次由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成核查、独立复验与互动卡实测，未调用 Claude。文字与见证脚本按 MITNC-1.0 提供，引用数据按 CC BY 4.0 标注。
 
+上游代码摘抄仅保留两个固定提交各五行原文并置于其原有许可语境，链接与批注用于核对，不重新授权 MMSegmentation 源码。
+
 ### 附件清单
 
 | 附件 | 用途 | 许可或状态 |
@@ -61,3 +60,29 @@ Eq. (4) 的空间平均已经由 `multiplied.mean()` 完成。旧提交在 `for 
 | [evidence/witness-output.txt](evidence/witness-output.txt) | 见证原始输出 | 本次运行记录，CC BY 4.0 |
 | [evidence/share-card.txt](evidence/share-card.txt) | Astro `/contribute/` 互动卡导出分享文本 | 本次实测输出，CC BY 4.0 |
 | [evidence/interactive-card-record.md](evidence/interactive-card-record.md) | `/contribute/` 三步切换与复制文本实测记录 | 本次实测记录，MITNC-1.0 |
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/open-mmlab/mmsegmentation/blob/b040e147adfa027bbc071b624bedf0ae84dfc922/mmseg/models/losses/huasdorff_distance_loss.py#L68-L72
+定位 b040e147，huasdorff_distance_loss.py 第 68–72 行
+批注 旧提交把累加与权重处理留在忽略类判断之外，跳过当前类时仍会复用上一轮 hd_loss。
+~~~
+            multiplied = torch.einsum('bxy, bxy->bxy', delta_s, dtm)
+            hd_loss = multiplied.mean()
+        if class_weight is not None:
+            hd_loss *= class_weight[i]
+            ⟦total_loss += hd_loss⟧
+~~~
+
+### 对照 · 代码
+来源 https://github.com/open-mmlab/mmsegmentation/blob/2e5fcb7e524e5afde5119b70c9af3d0c8f02f6ff/mmseg/models/losses/huasdorff_distance_loss.py#L68-L72
+定位 2e5fcb7e，huasdorff_distance_loss.py 第 68–72 行
+批注 修复提交把权重处理和累加缩进到非忽略类分支内，忽略类不再重复累加或读取未赋值变量。
+~~~
+            multiplied = torch.einsum('bxy, bxy->bxy', delta_s, dtm)
+            hd_loss = multiplied.mean()
+            if class_weight is not None:
+                hd_loss *= class_weight[i]
+            ⟦total_loss += hd_loss⟧
+~~~
