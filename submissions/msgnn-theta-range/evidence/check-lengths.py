@@ -4,8 +4,8 @@ import re
 
 root = Path(__file__).parent.parent
 text = (root / "README.md").read_text(encoding="utf-8")
-sections = ["一句话标题", "一分钟读懂", "原说法", "动手核对", "核对结果", "证据边界", "来源定位", "调查记录"]
-limits = [50, 240, 180, 200, 180, 180, 400, None]
+sections = ["一句话标题", "一分钟读懂", "原说法", "动手核对", "核对结果", "证据边界", "来源定位", "调查记录", "证据摘抄"]
+limits = [50, 240, 180, 200, 180, 180, 400, None, None]
 found = list(re.finditer(r"^## +(.+?) *$", text, re.M))
 assert [m.group(1) for m in found] == sections
 for i, (name, limit) in enumerate(zip(sections, limits)):

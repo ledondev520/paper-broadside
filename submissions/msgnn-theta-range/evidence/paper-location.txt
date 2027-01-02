@@ -5,11 +5,11 @@ Paper title: MSGNN: A Spectral Graph Neural Network Based on a Novel Magnetic Si
 Version: Proceedings of the First Learning on Graphs Conference, PMLR 198, 2022
 
 Commands run:
-  curl -fsSL https://proceedings.mlr.press/v198/he22c/he22c.pdf -o /tmp/msgnn-audit/he22c.pdf
-  sha256sum /tmp/msgnn-audit/he22c.pdf
-  pdfinfo /tmp/msgnn-audit/he22c.pdf
-  pdftotext -layout /tmp/msgnn-audit/he22c.pdf /tmp/msgnn-audit/he22c.txt
-  pdftotext -f 4 -l 4 -layout /tmp/msgnn-audit/he22c.pdf - | rg -n -C 1 'q = q0|entries'
+  curl -fsSL https://proceedings.mlr.press/v198/he22c/he22c.pdf -o he22c.pdf
+  sha256sum he22c.pdf
+  pdfinfo he22c.pdf
+  pdftotext -layout he22c.pdf he22c.txt
+  pdftotext -f 4 -l 4 -layout he22c.pdf - | rg -n -C 1 'q = q0|entries'
 
 SHA-256:
   b4b9614e84d2a31a8d1a35e74f28e6ccfae85d10e39336ee7cb759a54c4351b2
@@ -18,10 +18,7 @@ pdfinfo check:
   Pages: 39
   Title: MSGNN: A Spectral Graph Neural Network Based on a Novel Magnetic Signed Laplacian
 
-Relevant pdftotext output from PDF page 4, Section 3.2:
-  q = q0 := 1/[2 max_i,j (A_i,j - A_j,i)] (so that Theta^(q) has entries in [0, pi])
-  H^(q) := A-tilde odot exp(i Theta^(q))
-  Note that H^(q) is Hermitian, as A-tilde is symmetric and Theta^(q) is skew-symmetric.
+Page 4, Section 3.2 summary: the stated nonnegative interval is in tension with the antisymmetric phase definition.
 
 Interpretation used in the witness:
   For edge weights A_01=1 and A_10=0, q0=1/2 under the paper's displayed definition.

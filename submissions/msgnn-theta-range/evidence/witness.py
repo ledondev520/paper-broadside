@@ -187,16 +187,19 @@ def extract_and_run(source: bytes, label: str):
     edge_index = Tensor([[0], [1]])
     edge_weight = Tensor([1.0])
     normal = fn(edge_index, edge_weight, normalization=None, num_nodes=2, q=0.0)
-    paper_q0 = fn(edge_index, edge_weight, normalization=None, num_nodes=2, q=0.5)
-    trigger = fn(edge_index, edge_weight, normalization=None, num_nodes=2, q=0.25)
+    q0 = 1 / (2 * (edge_weight.data[0] - 0))
+    assert q0 == 0.5
+    paper_q0 = fn(edge_index, edge_weight, normalization=None, num_nodes=2, q=q0)
+    trigger = fn(edge_index, edge_weight, normalization=None, num_nodes=2, q=q0 / 2)
     return {
         "ast_function": fn.__name__,
         "source_sha256": hashlib.sha256(source).hexdigest(),
-        "normal_q0": {"real": normal[1].tolist(), "imag": normal[2].tolist()},
-        "paper_q0_half": {"real": paper_q0[1].tolist(), "imag": paper_q0[2].tolist()},
-        "trigger_q025": {"real": trigger[1].tolist(), "imag": trigger[2].tolist()},
-        "phase_rad_paper_q0": [2 * math.pi * 0.5 * 1.0, 2 * math.pi * 0.5 * -1.0],
-        "phase_rad_from_target_expression": [2 * math.pi * 0.25 * 1.0, 2 * math.pi * 0.25 * -1.0],
+        "q0": q0, "q0_over_two": q0 / 2,
+        "zero_control": {"real": normal[1].tolist(), "imag": normal[2].tolist()},
+        "at_paper_q0": {"real": paper_q0[1].tolist(), "imag": paper_q0[2].tolist()},
+        "at_half_q0": {"real": trigger[1].tolist(), "imag": trigger[2].tolist()},
+        "phase_rad_paper_q0": [2 * math.pi * q0 * 1.0, 2 * math.pi * q0 * -1.0],
+        "phase_rad_half_q0": [2 * math.pi * (q0 / 2) * 1.0, 2 * math.pi * (q0 / 2) * -1.0],
     }
 
 
@@ -215,13 +218,15 @@ def main():
     # Both source versions contain the same phase expression and therefore the
     # same counterexample. q=0 is the normal control. q=0.25 gives +/- pi/2.
     for label, result in out["commits"].items():
-        assert result["normal_q0"]["imag"][:2] == [0.0, 0.0]
-        paper_ims = result["paper_q0_half"]["imag"][:2]
+        assert result["zero_control"]["imag"][:2] == [0.0, 0.0]
+        assert result["at_paper_q0"]["real"][:2] == [0.5, 0.5]
+        assert result["phase_rad_half_q0"] == [math.pi / 2, -math.pi / 2]
+        paper_ims = result["at_paper_q0"]["imag"][:2]
         assert all(abs(x) < 1e-12 for x in paper_ims), (label, paper_ims)
-        ims = result["trigger_q025"]["imag"][:2]
+        ims = result["at_half_q0"]["imag"][:2]
         assert ims == [-0.5, 0.5], (label, ims)
         assert any(x < 0 for x in ims), (label, ims)
-    out["conclusion"] = "q=0 control is real; q=0.25 trigger contains a negative phase component, so the published [0,pi] range is false while the implementation is [-pi,pi]."
+    out["conclusion"] = "For the unit edge, q0/2=0.25 preserves direction at +/-pi/2. At q0=0.5 the phases +/-pi coincide after exponentiation."
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 
