@@ -2,11 +2,11 @@
 
 ## 一句话标题
 
-3D Gaussian Splatting 将离中心主点投影成了中心主点
+3D Gaussian Splatting 的对称视锥忽略了偏离中心的主点
 
 ## 一分钟读懂
 
-这篇论文用三维高斯表示场景，再把它们投影到照片上。官方代码读取 COLMAP 的针孔相机，却只保留焦距，丢弃主点 `cx,cy`，所以任何离中心的校准相机都会被当成中心相机。固定源码的 AST 见证取 `W=1000,H=800,cx=600,cy=350`，基线投影偏移是 `(0,0)`，按针孔矩阵应为 `(0.2,-0.125)`；主点在中心时两者一致。论文表格是否因此改变，本文没有重跑全数据。
+三维高斯投影到照片上时，需要知道镜头光轴落在图像哪里，这个点叫主点。固定版本读取针孔相机时只取焦距，投影默认主点居中。在宽 1000、高 800 的图像里，只把主点向右移 100 像素，横向归一化偏移应增加 0.2，基线却仍为零。这个对照不涉及纵轴方向。
 
 ## 原说法
 
@@ -14,19 +14,19 @@
 
 ## 动手核对
 
-查固定源码 `scene/dataset_readers.py` 第 92–96 行和 `utils/graphics_utils.py` 第 51–70 行。取 `W=1000,H=800,fx=500,fy=600,cx=600,cy=350`，算 `2cx/W−1=0.2`、`2cy/H−1=−0.125`，查看 `P[0,2]`、`P[1,2]`，把主点改为 `(500,400)` 对照。
+固定宽高 (1000,800)、焦距 (500,600)。把主点从 (500,400) 移到 (600,400)，再移到 (600,350)。按 (2cx/W−1,2cy/H−1) 算偏移，与矩阵的 P[0,2] 和 P[1,2] 比较。
 
 ## 核对结果
 
-实测 AST 提取并执行上游函数，中心对照基线与预期均为 `(0,0)`。离中心反例中基线仍为 `(0,0)`，与预期相差 `(-0.2,0.125)`。PR #568 的同函数对照输出 `(0.2,-0.125)`。这确认了坐标项被丢弃，不是舍入误差。
+矩阵替身上，基线三次都是 (0,0)。按公式预期依次为 (0,0)、(0.2,0)、(0.2,−0.125)。单改横坐标就能看到偏差。把算出的偏移传给 PR #568 的投影函数，三组输出均与预期一致。
 
 ## 证据边界
 
-这证明固定实现不支持一般的离中心主点，并不证明论文所有数据集都离中心，也不量化 PSNR 或训练排名的变化。若数据集已预先把图像或内参移到中心，反例不触发。需要在原评测数据逐相机核对 `cx,cy`，再比较修复前后的完整重跑，才能判断表格影响。
+只执行了视场角和投影函数，读取相机的分支做静态核对。主点已居中时两者一致。对照方案未验证 CUDA 协方差计算，不能推算渲染质量、训练或论文排名变化。
 
 ## 来源定位
 
-论文 https://arxiv.org/pdf/2308.04079v1 v1，第4页§3–§4式(5)。源码 https://github.com/graphdeco-inria/gaussian-splatting/tree/54c035f7834b564019656c3e3fcc3646292f727d，`dataset_readers.py:92-96`、`graphics_utils.py:51-70`。Issue https://github.com/graphdeco-inria/gaussian-splatting/issues/399（open）。PR https://github.com/graphdeco-inria/gaussian-splatting/pull/568（open）。
+论文 https://arxiv.org/pdf/2308.04079v1 v1，第4页§3–§4式(5)。源码 https://github.com/graphdeco-inria/gaussian-splatting/tree/54c035f7834b564019656c3e3fcc3646292f727d，`dataset_readers.py:92-96`、`graphics_utils.py:51-70`。Issue https://github.com/graphdeco-inria/gaussian-splatting/issues/399（原核查时 open）。PR https://github.com/graphdeco-inria/gaussian-splatting/pull/568（原核查时 open）。
 
 ## 调查记录
 
@@ -39,23 +39,23 @@
 
 ### AST 见证与反向检查
 
-[`evidence/witness.py`](evidence/witness.py) 只用 Python 标准库在线拉取四份固定 commit 文件，逐份校验 SHA-256，通过 `ast` 提取并执行基线与 PR #568 的 `getProjectionMatrix`、`focal2fov`，并解析两版 `readColmapCameras`。[`evidence/witness-output.txt`](evidence/witness-output.txt) 保存了正常对照和触发反例。中心主点时实现等价，离中心时只有 PR 对照带入预期偏移。未执行 CUDA 光栅化和全量训练。
+[`evidence/witness.py`](evidence/witness.py) 只用 Python 标准库在线拉取四份固定 commit 文件，逐份校验 SHA-256，通过 `ast` 提取并执行基线与 PR #568 的 `getProjectionMatrix`、`focal2fov`，并解析两版 `readColmapCameras`。[`evidence/witness-output.txt`](evidence/witness-output.txt) 保存了中心、单轴和双轴三组结果。焦距与尺寸不变，主点从 (500,400) 向右移至 (600,400)，归一化横向偏移增加 2×100/1000=0.2。基线左右边界相反，分子相加为零，故横向项仍为零。这一差值与纵轴符号无关。PR 版本的偏移参数由见证按公式算出后传入，未运行读取器全链路。中心主点时实现等价，离中心时只有 PR 对照带入预期偏移。未执行 CUDA 光栅化和全量训练。
 
 ### 上游回应与状态
 
-Issue #399（`question about camera intrinsic`，open）中社区用户指出当前实现假设主点始终居中。PR #568（逐字标题 `fix camera intrinsics`，截至核对时仍 open、未合并）中，仓库维护者兼共同作者（COLLABORATOR `grgkopanas`）明确回复 “Indeed that is true, but we cannot accept this pull request...”，一方面确认离中心主点未被处理，另一方面指出完整修复还须检查 CUDA 计算二维协方差的前后向雅可比。因此本文只把 PR #568 用作投影矩阵修复对照，不宣称已被上游合并。
+Issue #399（`question about camera intrinsic`，原核查时 open）中社区用户指出当前实现假设主点始终居中。PR #568（逐字标题 `fix camera intrinsics`，截至核对时仍 open、未合并）中，仓库维护者兼共同作者（COLLABORATOR `grgkopanas`）明确回复 “Indeed that is true, but we cannot accept this pull request...”，一方面确认离中心主点未被处理，另一方面指出完整修复还须检查 CUDA 计算二维协方差的前后向雅可比。因此本文只把 PR #568 用作投影矩阵修复对照，不宣称已被上游合并。
 
 ### 四路查重
 
 [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt) 记录了本地 `data/cases`、本地 `submissions`、在线 `registry.json` 和 `gh api --paginate --slurp repos/stlin256/paper-broadside/pulls?state=all&per_page=100` 的精简查重。候选论文、短名与问题词四路均零命中，未转储 registry 或 PR JSON。
 
-### 互动卡预览与公开范围
+### 复制文案与公开范围
 
-本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、三步切换与复制文本校验，导出的完整分享文本与实测记录见 [`evidence/share-card.txt`](evidence/share-card.txt) 与 [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)。所有附件均为自写脚本、日志或来源索引，不含论文 PDF、上游源码文件、个人信息或凭据。
+本版复制文案由站点格式化函数生成，待主代理浏览器复测。记录见 [`evidence/share-card.txt`](evidence/share-card.txt) 与 [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)。附件包括自写脚本、核验记录、来源索引和带摘抄的分享卡，不含论文 PDF 或上游源码文件。
 
 ### AI 与许可披露
 
-本稿由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成调查、脚本编写、独立复核与互动卡实测，未调用 Claude。原创脚本与文字按 MITNC-1.0 提供，原创证据卡数据按 CC BY 4.0 提供；论文、GitHub 源码和 Issue/PR 仍以各自公开许可和页面为准。
+本稿由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成调查、脚本编写、复算与复制文案核验，未调用 Claude。原创脚本与文字按 MITNC-1.0 提供，原创证据卡数据按 CC BY 4.0 提供；论文、GitHub 源码和 Issue/PR 仍以各自公开许可和页面为准。
 
 ### 附件清单
 
@@ -64,5 +64,20 @@ Issue #399（`question about camera intrinsic`，open）中社区用户指出当
 - [`evidence/source-status.txt`](evidence/source-status.txt)　固定 commit、文件哈希、Issue/PR 标题与状态，可公开。
 - [`evidence/witness.py`](evidence/witness.py)　标准库 AST 见证脚本，可公开。
 - [`evidence/witness-output.txt`](evidence/witness-output.txt)　见证运行原始输出，可公开。
-- [`evidence/share-card.txt`](evidence/share-card.txt)　Astro `/contribute/` 互动卡导出的完整分享文本，可公开。
-- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　`/contribute/` 页面三步切换与复制文本实测记录，可公开。
+- [`evidence/share-card.txt`](evidence/share-card.txt)　站点格式化函数生成的完整分享文本，可公开。
+- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　本版复制文案校验与待复测项，可公开。
+
+### 本版许可与核对范围
+
+上游短摘抄及分享卡中的同一摘抄保留原许可与语境，仅供核对，不重新授权。本次由 Codex 修订、复算并生成分享卡。正文、摘抄、全部附件、互动步骤和分享卡的本人核对范围及利益关系以投稿人实际声明为准，本记录不代为确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/graphdeco-inria/gaussian-splatting/blob/54c035f7834b564019656c3e3fcc3646292f727d/utils/graphics_utils.py#L66-L67
+定位 54c035f7，graphics_utils.py 第 66–67 行
+批注 左右边界互为相反数，横向偏移的分子为零。上下边界也对称。
+~~~
+    P[0, 2] = (⟦right + left⟧) / (right - left)
+    P[1, 2] = (top + bottom) / (top - bottom)
+~~~
