@@ -5,3 +5,10 @@ CRAFT 想在评论还没出现时预测对话是否会失控。论文把读入�
 核对结果 · 实测旧版返回 `c2_dummyreply`，不可回接；修复版返回 `c2`，可回接。普通两评论对照也从旧版的回复 `c1` 改为前一条上下文 `c0`。18 条评论反例显示旧版保留 18 条上下文，修复版按 `CONTEXT_SIZE=16` 截断。两版均由 AST 提取并执行。
 证据边界 · 上游作者在 2024-04-24 提交中明确承认 CGA-CMV 行为偏离原研究代码并修复了它。现有证据证明 ID 映射和窗口实现的局部差异，不能证明论文表 1 的具体分数或排名已经改变。若论文实验使用未公开的独立脚本或额外 ID 映射，影响量仍需原始日志区分。
 来源定位 · https://aclanthology.org/D19-1481.pdf 正式版 PDF，第 5 页式(2)与脚注8，第 6 页 §4 Prediction component、§5 表1，第 8 页 §6 Early warning。https://github.com/jpwchang/CRAFT/commit/83a1e9eebb683420977adaae6cd5acab60ab4f7b 修复提交及 README 公告。旧版父提交为 7b9ca0b26c07f6d3228027e761323cbc60ba467f，目标函数均在 `fine_tuning_demo.ipynb` 的 `loadPairs`。
+原文 · 代码
+                comment_id = ⟦dialog[idx]["id"]⟧
+                # gather as context all utterances preceding the reply
+                context = [u["tokens"][:(MAX_LENGTH-1)] for u in dialog[:idx]]
+                pairs.append((context, reply, label, comment_id))
+批注　旧版把预测记录绑定到当前回复 ID。若该回复是为运行补入的 dummy ID，结果就无法回接真实语料。
+7b9ca0b2，fine_tuning_demo.ipynb cells[3] 源码第 44–47 行（raw JSON 第 117–120 行）　https://github.com/jpwchang/CRAFT/blob/7b9ca0b26c07f6d3228027e761323cbc60ba467f/fine_tuning_demo.ipynb#L117-L120

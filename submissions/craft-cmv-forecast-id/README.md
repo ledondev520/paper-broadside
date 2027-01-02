@@ -45,7 +45,9 @@ https://aclanthology.org/D19-1481.pdf 正式版 PDF，第 5 页式(2)与脚注8�
 ### 未做项、互动卡预览、许可与 AI 参与
 
 - 未下载数据、未运行 GPU、未调用模型、未重跑论文表 1，也没有估计分数变化。本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，导出的完整分享文本与实测记录见 [share-card.txt](evidence/share-card.txt) 与 [interactive-card-record.md](evidence/interactive-card-record.md)。
-- 本调查的候选检索、论文逐页核对、四路查重、脚本编写、独立复验与互动卡实测由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成，未调用 Claude，未联系作者，无已知利益关系。原创文稿和脚本按 MITNC-1.0，原创记录按 CC BY 4.0；论文和上游代码只提供公开链接并保留其原许可。
+- 本调查的候选检索、论文逐页核对、四路查重、脚本编写、独立复验与互动卡实测由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成，未调用 Claude，未联系作者，无已知利益关系。原创文稿和脚本按 MITNC-1.0，原创记录按 CC BY 4.0；论文和上游代码只提供公开链接并保留其原许可；末尾摘抄只保留固定提交的短代码片段，保留其原许可与上下文。
+
+本次修订的 `share-card.txt` UTF-8 字节 SHA-256 为 `7fe89cb5356fa2acd5a1134eb02fd3903dc63f20d64af5e75a223892d2c3c731`，文件无末尾换行。
 
 ### 附件清单
 
@@ -55,3 +57,16 @@ https://aclanthology.org/D19-1481.pdf 正式版 PDF，第 5 页式(2)与脚注8�
 - [witness-output.txt](evidence/witness-output.txt) witness 原始输出，可公开。
 - [share-card.txt](evidence/share-card.txt) Astro `/contribute/` 互动卡导出的完整分享文本，可公开。
 - [interactive-card-record.md](evidence/interactive-card-record.md) `/contribute/` 页面三步切换与复制文本实测记录，可公开。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/jpwchang/CRAFT/blob/7b9ca0b26c07f6d3228027e761323cbc60ba467f/fine_tuning_demo.ipynb#L117-L120
+定位 7b9ca0b2，fine_tuning_demo.ipynb cells[3] 源码第 44–47 行（raw JSON 第 117–120 行）
+批注 旧版把预测记录绑定到当前回复 ID。若该回复是为运行补入的 dummy ID，结果就无法回接真实语料。
+~~~
+                comment_id = ⟦dialog[idx]["id"]⟧
+                # gather as context all utterances preceding the reply
+                context = [u["tokens"][:(MAX_LENGTH-1)] for u in dialog[:idx]]
+                pairs.append((context, reply, label, comment_id))
+~~~
