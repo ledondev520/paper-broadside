@@ -169,43 +169,46 @@ def run(upstream_path):
         ("keep-one", [1, 2, 3, 4], 1),
         ("keep-none", [1, 2, 3, 4], 0),
     ):
-        try:
-            mask_threshold = threshold(allocator, [Flat(scores)], target_rank)
-            vector = Vector(scores)
-            actual_rank = mask_and_rank({"x": vector}, vector, mask_threshold)
-            cases.append(
-                {
-                    "case": label,
-                    "scores": scores,
-                    "target_rank": target_rank,
-                    "threshold": mask_threshold,
-                    "masked_values": vector.values,
-                    "actual_rank": actual_rank,
-                    "expected_top_k_rank": target_rank,
-                    "passes_exact_budget": actual_rank == target_rank,
-                }
-            )
-        except Exception as error:
-            cases.append({"case": label, "error": f"{type(error).__name__}: {error}"})
+        mask_threshold = threshold(allocator, [Flat(scores)], target_rank)
+        vector = Vector([1] * len(scores))
+        retained_count = mask_and_rank({"x": Vector(scores)}, vector, mask_threshold)
+        cases.append(
+            {
+                "case": label,
+                "scores": scores,
+                "target_rank": target_rank,
+                "threshold": mask_threshold,
+                "masked_unit_parameters": vector.values,
+                "retained_count": retained_count,
+                "requested_count": target_rank,
+                "passes_exact_budget": retained_count == target_rank,
+            }
+        )
+    assert [c["retained_count"] for c in cases] == [2, 1, 0, 1, 0]
+    assert all(sum(c["masked_unit_parameters"]) == c["retained_count"] for c in cases)
 
     try:
         threshold(allocator, [Flat([1, 2, 3, 4])], 4)
-    except Exception as error:
+    except ValueError as error:
         cases.append(
             {
                 "case": "invalid-keep-all-expression",
                 "target_rank": 4,
-                "expected_exception": "k=0 is invalid in upstream kthvalue expression",
+                "expected_exception": "direct k=0 probe rejected by FakeTorch; no scheduler call",
                 "observed_exception": f"{type(error).__name__}: {error}",
             }
         )
 
+    else:
+        raise AssertionError("k=0 should fail in the stub")
+
     schedule_cases = []
-    for step in (0, 2, 3, 8, 9, 10):
-        try:
-            schedule_cases.append({"step": step, "result": schedule(allocator, step)})
-        except Exception as error:
-            schedule_cases.append({"step": step, "error": f"{type(error).__name__}: {error}"})
+    for step in range(allocator.total_step + 1):
+        budget, enabled = schedule(allocator, step)
+        k = allocator.total_rank - budget if enabled else None
+        schedule_cases.append({"step": step, "budget": budget, "mask_enabled": enabled, "k_if_called": k})
+        assert k is None or k > 0
+    assert not schedule_cases[2]["mask_enabled"] and schedule_cases[8]["k_if_called"] == 2
 
     return {
         "license": "CC BY 4.0",
@@ -217,6 +220,9 @@ def run(upstream_path):
             "schedule_lineno": nodes[3].lineno,
         },
         "cases": cases,
+        "schedule_config": {key: getattr(allocator, key) for key in
+                            ("total_rank", "initial_warmup", "final_warmup", "total_step",
+                             "target_rank", "mask_interval")},
         "schedule_boundary_cases": schedule_cases,
     }
 

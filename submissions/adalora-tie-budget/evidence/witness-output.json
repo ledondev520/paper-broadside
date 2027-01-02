@@ -18,14 +18,14 @@
       ],
       "target_rank": 2,
       "threshold": 2,
-      "masked_values": [
+      "masked_unit_parameters": [
         0.0,
         0.0,
-        3,
-        4
+        1,
+        1
       ],
-      "actual_rank": 2,
-      "expected_top_k_rank": 2,
+      "retained_count": 2,
+      "requested_count": 2,
       "passes_exact_budget": true
     },
     {
@@ -38,14 +38,14 @@
       ],
       "target_rank": 2,
       "threshold": 2,
-      "masked_values": [
+      "masked_unit_parameters": [
         0.0,
         0.0,
         0.0,
-        3
+        1
       ],
-      "actual_rank": 1,
-      "expected_top_k_rank": 2,
+      "retained_count": 1,
+      "requested_count": 2,
       "passes_exact_budget": false
     },
     {
@@ -58,14 +58,14 @@
       ],
       "target_rank": 2,
       "threshold": 0,
-      "masked_values": [
+      "masked_unit_parameters": [
         0.0,
         0.0,
         0.0,
         0.0
       ],
-      "actual_rank": 0,
-      "expected_top_k_rank": 2,
+      "retained_count": 0,
+      "requested_count": 2,
       "passes_exact_budget": false
     },
     {
@@ -78,14 +78,14 @@
       ],
       "target_rank": 1,
       "threshold": 3,
-      "masked_values": [
+      "masked_unit_parameters": [
         0.0,
         0.0,
         0.0,
-        4
+        1
       ],
-      "actual_rank": 1,
-      "expected_top_k_rank": 1,
+      "retained_count": 1,
+      "requested_count": 1,
       "passes_exact_budget": true
     },
     {
@@ -98,65 +98,97 @@
       ],
       "target_rank": 0,
       "threshold": 4,
-      "masked_values": [
+      "masked_unit_parameters": [
         0.0,
         0.0,
         0.0,
         0.0
       ],
-      "actual_rank": 0,
-      "expected_top_k_rank": 0,
+      "retained_count": 0,
+      "requested_count": 0,
       "passes_exact_budget": true
     },
     {
       "case": "invalid-keep-all-expression",
       "target_rank": 4,
-      "expected_exception": "k=0 is invalid in upstream kthvalue expression",
+      "expected_exception": "direct k=0 probe rejected by FakeTorch; no scheduler call",
       "observed_exception": "ValueError: kthvalue k=0 out of range for N=4"
     }
   ],
+  "schedule_config": {
+    "total_rank": 4,
+    "initial_warmup": 2,
+    "final_warmup": 2,
+    "total_step": 10,
+    "target_rank": 2,
+    "mask_interval": 2
+  },
   "schedule_boundary_cases": [
     {
       "step": 0,
-      "result": [
-        4,
-        false
-      ]
+      "budget": 4,
+      "mask_enabled": false,
+      "k_if_called": null
+    },
+    {
+      "step": 1,
+      "budget": 4,
+      "mask_enabled": false,
+      "k_if_called": null
     },
     {
       "step": 2,
-      "result": [
-        4,
-        false
-      ]
+      "budget": 4,
+      "mask_enabled": false,
+      "k_if_called": null
     },
     {
       "step": 3,
-      "result": [
-        3,
-        false
-      ]
+      "budget": 3,
+      "mask_enabled": false,
+      "k_if_called": null
+    },
+    {
+      "step": 4,
+      "budget": 2,
+      "mask_enabled": true,
+      "k_if_called": 2
+    },
+    {
+      "step": 5,
+      "budget": 2,
+      "mask_enabled": false,
+      "k_if_called": null
+    },
+    {
+      "step": 6,
+      "budget": 2,
+      "mask_enabled": true,
+      "k_if_called": 2
+    },
+    {
+      "step": 7,
+      "budget": 2,
+      "mask_enabled": false,
+      "k_if_called": null
     },
     {
       "step": 8,
-      "result": [
-        2,
-        true
-      ]
+      "budget": 2,
+      "mask_enabled": true,
+      "k_if_called": 2
     },
     {
       "step": 9,
-      "result": [
-        2,
-        true
-      ]
+      "budget": 2,
+      "mask_enabled": true,
+      "k_if_called": 2
     },
     {
       "step": 10,
-      "result": [
-        2,
-        true
-      ]
+      "budget": 2,
+      "mask_enabled": true,
+      "k_if_called": 2
     }
   ]
 }
