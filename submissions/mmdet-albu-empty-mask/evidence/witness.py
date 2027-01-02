@@ -80,14 +80,17 @@ def load_method(url, expected_sha256):
     return namespace["_postprocess_results"], method.lineno
 
 
-def run_case(method, idx_mapper):
+def run_case(method, idx_mapper, include_masks=True):
     original_masks = FakeBitmapMasks([], 2, 3)
     original_masks.masks = [FakeMask((3, 2))]
     results = {
-        "bboxes": FakeArray([[0, 0, 1, 1]]),
+        "bboxes": FakeArray([[0, 0, 1, 1]] if idx_mapper else []),
         "masks": [FakeMask((3, 2))],
         "idx_mapper": idx_mapper,
     }
+    if not include_masks:
+        del results["masks"]
+        original_masks = None
     try:
         output = method(FakeSelf(), results, original_masks)
     except Exception as exc:
@@ -103,12 +106,19 @@ def main():
     current, current_line = load_method(CURRENT_URL, CURRENT_SHA256)
     print(f"parent _postprocess_results AST line={parent_line}")
     print(f"current _postprocess_results AST line={current_line}")
-    print("case=nonempty idx_mapper=[0], augmented mask shape=(3,2)")
-    print("parent:", run_case(parent, [0]))
-    print("current:", run_case(current, [0]))
-    print("case=all boxes filtered, idx_mapper=[], skip_img_without_anno=True")
-    print("parent:", run_case(parent, []))
-    print("current:", run_case(current, []))
+    cases = [
+        ([0], True, "returns mask metadata height=2, width=3",
+         "returns mask metadata height=3, width=2"),
+        ([], True, "returns None", "raises IndexError: list index out of range"),
+        ([], False, "returns None", "returns None"),
+    ]
+    for indices, masks, expected_parent, expected_current in cases:
+        print(f"idx_mapper={indices}, masks={masks}, skip_img_without_anno=True")
+        before = run_case(parent, indices, masks)
+        after = run_case(current, indices, masks)
+        print("parent:", before)
+        print("current:", after)
+        assert (before, after) == (expected_parent, expected_current)
 
 
 if __name__ == "__main__":
