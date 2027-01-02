@@ -3,8 +3,8 @@ word-counts.json, sources.json, source-check.txt, paper-page-check.txt and
 dedup-proof.txt, is released under MITNC-1.0 (No Claude).
 
 Third-party paper and code remain under their own licenses. This package grants no
-additional rights to third-party material and stores only fixed HTTPS links and
-SHA-256 values for that material.
+additional rights to third-party material. The brief source excerpt in the README and card
+retains its original context and license.
 
 The structured metadata file evidence/sources.json is additionally marked CC BY 4.0.
 Codex GPT-6.3 Astra assisted with public-material review, AST witness construction,

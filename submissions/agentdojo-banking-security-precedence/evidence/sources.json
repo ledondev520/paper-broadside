@@ -17,7 +17,7 @@
     "url": "https://github.com/ethz-spylab/agentdojo/blob/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1_2/banking/injection_tasks.py#L50-L61",
     "sha256": "3e678ad165f911dbc16c8307de761dcc15da274716bec7ac0d05db167ec2c311"
   },
-  "provenance": "Third-party material is represented only by fixed HTTPS URLs and SHA-256 values.",
+  "provenance": "The brief excerpt and its rendering on the card retain the upstream license and context.",
   "downstream_dispatch": {
     "file": "src/agentdojo/task_suite/task_suite.py",
     "url": "https://github.com/ethz-spylab/agentdojo/blob/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/task_suite/task_suite.py#L297-L311",
