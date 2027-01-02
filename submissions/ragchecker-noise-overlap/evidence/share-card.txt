@@ -5,3 +5,8 @@ RAGChecker 评估回答里的错误声明来自含真实答案的“相关块”
 核对结果 · 仅无关块支持时两边均为 `(0.0, 1.0)`；单条同时支持时附录两式各计一次得 `(1.0, 1.0)`，代码只计相关类得 `(1.0, 0.0)`；两条合并对照附录得 `(0.5, 1.0)`，代码得 `(0.5, 0.5)`。差额等于同时命中的错误声明占比。
 证据边界 · 第 5 页将错误声明分成三类可作避免重复计数的解释，源码第 115 行亦注有 `# to keep them exclusive`，表明这是有意实现，但论文未说明重叠时优先归相关类。本稿未重跑完整基准，不能推断主表影响。
 来源定位 · https://proceedings.neurips.cc/paper_files/paper/2024/file/27245589131d17368cccdfa990cbf16e-Paper-Datasets_and_Benchmarks_Track.pdf NeurIPS 2024 第5页 §3.3.2–3.3.3、第16页附录 B.3；https://github.com/amazon-science/RAGChecker/blob/6091f08c00e676e87a970f2aeb4a23a484746348/ragchecker/computation.py#L103-L124 第115行（同提交 evaluator.py 第236行分发）。
+证据摘抄
+来源 https://github.com/amazon-science/RAGChecker/blob/6091f08c00e676e87a970f2aeb4a23a484746348/ragchecker/computation.py#L115
+定位 6091f08c，computation.py 第 115 行
+批注 一条错误声明同时被两类块支持时，这行会清除无关块一侧的标记。
+irrelevant_faithful &= ~relevant_faithful  # to keep them exclusive

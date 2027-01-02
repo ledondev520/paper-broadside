@@ -37,7 +37,7 @@ https://proceedings.neurips.cc/paper_files/paper/2024/file/27245589131d17368cccd
 论文 PDF SHA-256、源码 SHA-256、提交 SHA、精确位置及上游链接见 [evidence/paper-sha256.txt](evidence/paper-sha256.txt) 和 [evidence/source-sha256.txt](evidence/source-sha256.txt)。源码第 111–114 行分别构造 `relevant_faithful` 与 `irrelevant_faithful`。两项指标沿 `ragchecker/evaluator.py` 第 236 行共用 `evaluate_noise_sensitivity`。第 115 行执行 `irrelevant_faithful &= ~relevant_faithful  # to keep them exclusive`，表明代码作者有意避免重复计数并优先归入相关类；第 5 页将错误声明分成三类可作避免重复计数的解释，但第 5 页与附录 B.3 两式均未说明重叠时优先归相关类，按附录两式逐式计算时会各计一次。
 
 ### 最小复算与实测
-输入矩阵按“真实答案声明 × 检索块”和“模型回答声明 × 检索块”排列。正常对照（`normal-exclusive`）只让错误声明被无关块蕴含，两边均为 `(0.0, 1.0)`；单条重叠（`trigger-overlap`）附录为 `(1.0, 1.0)`、代码为 `(1.0, 0.0)`；两条混合（`two-claims-mixed`，一条同时命中、一条仅命中无关块）附录为 `(0.5, 1.0)`、代码为 `(0.5, 0.5)`，差额等于同时命中的错误声明数除以全部回答声明数。`witness.py` 仅用标准库模拟数组（支持广播），在线下载固定提交、核验 SHA-256、用 `ast.parse` 提取真实的 `to_bool` 与 `evaluate_noise_sensitivity` 并执行，未重写目标逻辑或导入第三方包。原始 stdout 见 [evidence/witness-output.txt](evidence/witness-output.txt)，脚本见 [evidence/witness.py](evidence/witness.py)。
+输入矩阵按“真实答案声明 × 检索块”和“模型回答声明 × 检索块”排列。正常对照（`normal-exclusive`）只让错误声明被无关块蕴含，两边均为 `(0.0, 1.0)`；单条重叠（`trigger-overlap`）附录为 `(1.0, 1.0)`、代码为 `(1.0, 0.0)`；两条混合（`two-claims-mixed`，一条同时命中、一条仅命中无关块）附录为 `(0.5, 1.0)`、代码为 `(0.5, 0.5)`，差额等于同时命中的错误声明数除以全部回答声明数。`witness.py` 仅用标准库模拟数组（支持广播），在线下载固定提交、核验 SHA-256、用 `ast.parse` 提取真实的 `to_bool` 与 `evaluate_noise_sensitivity` 并执行，未重写目标逻辑或导入第三方包。原始 stdout 见 [evidence/witness-output.txt](evidence/witness-output.txt)，脚本见 [evidence/witness.py](evidence/witness.py)。 分享卡按新增摘抄后的复制文本保存为 1319 个 Unicode 字符、无末尾换行，原始字节 SHA-256 为 `0adbdb6a13df3fad700d8aa8868ea93836e5bc3b1403291229e3e3803861f922`；互动记录与该文件逐字节一致。
 
 ### 反向核查与上游状态
 正常对照与论文公式一致，排除了矩阵方向或分母写错。相关上游 Issue 36 的标题、state、作者归属和关闭事件见 [evidence/upstream-issue-36.json](evidence/upstream-issue-36.json)。该 issue 作者 `author_association=NONE`，无评论，由报告者自行关闭，不能视为维护者确认。四路查重结果见 [evidence/dedupe.txt](evidence/dedupe.txt)。
@@ -47,6 +47,14 @@ https://proceedings.neurips.cc/paper_files/paper/2024/file/27245589131d17368cccd
 
 ### 许可与 AI 披露
 论文和上游源码按其公开许可引用。本投稿包按 MITNC-1.0（No Claude）/ CC BY 4.0 交付。由 OpenAI Codex（GPT-6.3 Astra）参与检索、脚本编写和复核，未调用 Claude。已在本地 Astro `/contribute/` 页面实测生成 Markdown 草稿、互动证据卡三步切换与“复制证据卡”按钮。与论文及评测项目的利益关系、本人对本版正文与全部附件的最终核对及公开同意未由本稿代填，待操作者本人确认声明。
+
+### 证据摘抄
+
+来源 https://github.com/amazon-science/RAGChecker/blob/6091f08c00e676e87a970f2aeb4a23a484746348/ragchecker/computation.py#L115
+定位 6091f08c，`computation.py` 第 115 行。该固定公开提交的短摘录用于说明重叠声明在代码中的互斥处理，未复制第三方源码或 PDF。
+摘录：`irrelevant_faithful &= ~relevant_faithful  # to keep them exclusive`
+
+转载说明：上游代码仍受其原有公开许可约束，本稿不重新授权第三方材料。原创说明、脚本与记录按 MITNC-1.0（No Claude）/ CC BY 4.0 的适用范围公开；转载时请保留固定来源链接、原许可链接和摘录语境，并注明改动。
 
 ### 附件清单
 - [evidence/witness.py](evidence/witness.py)　标准库 AST witness，在线拉取并校验固定源码后运行两种输入。
