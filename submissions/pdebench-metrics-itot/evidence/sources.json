@@ -2,7 +2,7 @@
   "license": {
     "original_code_and_docs": "MITNC-1.0 (No Claude)",
     "original_data_and_structured_metadata": "CC BY 4.0 via DATA-LICENSE.md",
-    "third_party": "Fixed HTTPS links and SHA-256 only, no relicensing"
+    "third_party": "Fixed links, hashes and brief attributed code excerpt under original terms. No relicensing."
   },
   "paper": {
     "title": "PDEBench: An Extensive Benchmark for Scientific Machine Learning",

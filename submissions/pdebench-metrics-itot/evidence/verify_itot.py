@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Load the upstream metrics() function by AST and trigger its one-batch path.
+"""Load the upstream metrics() function by AST and test empty and nonempty loaders.
 Only Python's standard library is used. The upstream file is never copied here.
 """
 from __future__ import annotations
-import argparse, ast, hashlib, types
+import argparse, ast, hashlib, types, json
+from pathlib import Path
 
 EXPECTED_SHA256 = "f2ffecdc9d25cec2f2095368b7cff3c12cd665f8eba4e35721961bb5007f89dd"
 
@@ -65,7 +66,9 @@ def load_metrics(upstream):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream", required=True)
+    ap.add_argument("--results", type=Path)
     args = ap.parse_args()
+    rows = []
     fn, digest, start, end = load_metrics(args.upstream)
     class Model:
         def __call__(self, *_args): return FakeTensor()
@@ -80,15 +83,43 @@ def main():
                 out = fn([current_batch] * n, Model(), 1.0, 1.0, 1.0, False, 0, "control", 0, 1, 0, 1, 0, 1,
                          mode=mode, initial_step=1)
             except (ZeroDivisionError, UnboundLocalError) as exc:
-                print(f"observed={type(exc).__name__}: {exc}")
+                frame = exc.__traceback__
+                while frame.tb_frame.f_code is not fn.__code__:
+                    frame = frame.tb_next
+                assert frame.tb_lineno == 460
+                row = dict(mode=mode, batches=n, observed=type(exc).__name__, line=460)
+                if n == 0:
+                    assert isinstance(exc, UnboundLocalError) and "err_RMSE" in str(exc)
+                    assert "err_RMSE" not in frame.tb_frame.f_locals
+                    index = frame.tb_frame.f_locals.get("itot")
+                    assert index == (0 if mode == "FNO" else None)
+                    row.update(first_unbound="err_RMSE", itot=index, division_reached=False)
+                else:
+                    assert n == 1 and isinstance(exc, ZeroDivisionError)
+                    assert frame.tb_frame.f_locals["itot"] == 0
+                    row.update(itot=0, division_reached=True, scalar_stub=True,
+                               float_tensor_inference="positive/0 -> inf, zero/0 -> nan (not run)")
+                rows.append(row)
+                print(json.dumps(row))
                 continue
-            print(f"observed=completed; reported_first_metric={out[0] if out else 'none'}")
+            assert n >= 2 and len(out) == 6 and all(x.value == n/(n-1) for x in out)
+            rows.append(dict(mode=mode, batches=n, observed_first_metric=out[0].value,
+                             equal_batch_mean=1.0, factor=n/(n-1)))
+            print(json.dumps(rows[-1]))
     try:
         fn([], Model(), 1.0, 1.0, 1.0, False, 0, "control", 0, 1, 0, 1, 0, 1,
            mode="PINN", initial_step=1)
     except NotImplementedError:
         print("mode=PINN observed=NotImplementedError (intentional skip branch)")
-    print("result=DENOMINATOR_IS_ZERO_FOR_N_LE_1_AND_N_MINUS_1_FOR_N_GT_1")
+        rows.append(dict(mode="PINN", batches=0, observed="NotImplementedError"))
+    else:
+        raise AssertionError("PINN should be unimplemented")
+    if args.results:
+        report = {"license": "CC BY 4.0", "source_sha256": digest,
+                  "upstream_commit": "4ff3e3a4aa1561721b5571fa3a048a0a463e0568",
+                  "controlled_metric_per_batch": 1.0, "runs": rows}
+        args.results.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("result=EMPTY_UNBOUND; SINGLE_SCALAR_DIV_ZERO; MULTI_RELATIVE_TO_EQUAL_BATCH_MEAN")
     return 0
 
 if __name__ == "__main__":

@@ -1,12 +1,7 @@
-# 本地 GenUI 互动与遮蔽可读性复核
+# Astro `/contribute/` 互动证据卡验收记录
 
-## 本地 Astro `/contribute/` 实测
-
-- 页面入口：本地静态构建页面 `/paper-broadside/contribute/`（无头 Chromium 本地直连，未向外部上传）。
-- 表单校验：`#readerError` 为空，`#preview` 正常展开，生成完整 GenUI 互动证据卡。
-- 三步切换实测：依次点击 `原说法` → `动手核对` → `揭晓结果`，每步互斥切换为 `aria-pressed="true"`，依次展示主 PDF 第 8 页与补充材料第 12 页汇总平均定义、`verify_itot.py --upstream` 复核步骤、以及 FNO/U-Net 在 0/1/2/3 批下的实测结果与 PINN 跳过分支。
-- 复制证据卡实测：点击 `复制证据卡` 后按钮文案更新为 `已复制完整证据`，读回独立分享文本共 1155 字（原样保存在 `evidence/share-card.txt`），完整包含标题、一分钟读懂、原说法、动手核对、核对结果、证据边界与固定 HTTPS 来源定位。
-
-## 遮蔽论文名与方法名复核
-
-已将分享文案中的论文名、方法名与仓库名遮蔽为“这套偏微分方程代理模型评测函数”后脱离正文重读，读者仍可准确复述：“该评测函数循环累加所有批次的误差后，把 `enumerate` 末索引 `N−1` 当作批次数 `N` 作分母，导致单批分母为零（标量桩报 `ZeroDivisionError`，浮点张量除零得 `inf`/`nan`），2 批和 3 批把均值 1.0 分别放大为 2.0 和 1.5；仅证公开函数存在批次归一化错误，未据此直接改写论文表值。”
+- 验收对象：`pdebench-metrics-itot`（PR #329，含 `## 证据摘抄` 适配版）
+- 验收入口：本地主线 `567bf19` 构建的 Astro `/paper-broadside/contribute/` 页面（Ego Browser 实测，未对外上传）
+- 表单与预检：八段正文与 `## 证据摘抄` 全部通过校验（`#readerError` 为空，`previewHidden: false`，`#copyDraft.disabled: false`，`#privacyList` 命中 `0` 项）
+- 互动步骤往返切换：依次点击 `原说法` → `动手核对` → `揭晓结果` → `原说法` → `动手核对` → `揭晓结果`，各步互斥切换正常。
+- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，剪贴板导出文本共 `1055` 个 Unicode 字符（`1958` 字节，无末尾换行），与 `src/submit-helpers.mjs::formatEvidenceCopy` 逐字节一致；原始剪贴板字节已原样保存为 `evidence/share-card.txt`（Git 文件原始字节 SHA-256：`8417efb161c0f6e4dcc8e47c2b3424051fa1b95ee6eab0b62657dd5e09b5e3d1`）。
