@@ -3,13 +3,13 @@
   "sections": [
     {
       "title": "一句话标题",
-      "chars": 28,
+      "chars": 30,
       "limit": 50,
       "within_limit": true
     },
     {
       "title": "一分钟读懂",
-      "chars": 202,
+      "chars": 108,
       "limit": 240,
       "within_limit": true
     },
@@ -21,19 +21,19 @@
     },
     {
       "title": "动手核对",
-      "chars": 199,
+      "chars": 89,
       "limit": 200,
       "within_limit": true
     },
     {
       "title": "核对结果",
-      "chars": 149,
+      "chars": 66,
       "limit": 180,
       "within_limit": true
     },
     {
       "title": "证据边界",
-      "chars": 124,
+      "chars": 72,
       "limit": 180,
       "within_limit": true
     },
@@ -41,6 +41,12 @@
       "title": "来源定位",
       "chars": 292,
       "limit": 400,
+      "within_limit": true
+    },
+    {
+      "title": "调查记录",
+      "chars": 2675,
+      "limit": null,
       "within_limit": true
     }
   ],

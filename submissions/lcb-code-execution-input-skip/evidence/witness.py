@@ -34,7 +34,7 @@ def load_upstream_function(path: Path):
     def check_correctness(code: str, timeout: int) -> bool:
         try:
             completed = subprocess.run(
-                [sys.executable, "-c", code],
+                [sys.executable, "-S", "-c", code],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 timeout=timeout,
@@ -50,7 +50,7 @@ def load_upstream_function(path: Path):
 
 
 def reference_per_candidate(fn, args):
-    """The intended result: every candidate is graded, including input echoes."""
+    """Separate control: grade every candidate, including echoes."""
     gs, (code, _input, output) = args
     checker = fn.__globals__["check_correctness"]
     base = fn.__globals__["BASE_IMPORTS"]
@@ -82,7 +82,7 @@ def main():
         "normal_pass": (["2"], ("def f(x): return x + 1", "1", "2")),
         "normal_fail": (["oops"], ("def f(x): return x + 1", "1", "2")),
         "mixed_counterexample": (["2", "1"], ("def f(x): return x + 1", "1", "2")),
-        "all_skipped_fallback": (["1", "11"], ("def f(x): return x + 1", "1", "2")),
+        "all_skipped_fallback": (["1", "1"], ("def f(x): return x + 1", "1", "2")),
         "empty_generation_list": ([], ("def f(x): return x + 1", "1", "2")),
         "empty_input_boundary": (["2"], ("def f(x): return x + 1", "", "2")),
     }
@@ -90,17 +90,26 @@ def main():
     for name, args_tuple in cases.items():
         observed = fn(args_tuple)
         intended = reference_per_candidate(fn, args_tuple)
+        gs, (_, needle, _) = args_tuple
+        charged = [False if needle in g else passed for g, passed in zip(gs, intended)]
         rows.append({
+            "observed_correct_total": [sum(observed), len(observed)],
+            "skip_as_failure": charged,
+            "skip_as_failure_pass_at_1": pass_at_one(charged),
             "case": name,
             "generations": args_tuple[0],
             "input": args_tuple[1][1],
             "expected_output": args_tuple[1][2],
             "observed": observed,
-            "intended_per_candidate": intended,
+            "grade_all_control": intended,
             "observed_pass_at_1": pass_at_one(observed),
-            "intended_pass_at_1": pass_at_one(intended),
+            "grade_all_pass_at_1": pass_at_one(intended),
             "same": observed == intended,
         })
+    assert [row["observed"] for row in rows] == [[True], [False], [True], [False, False], [], [False]]
+    assert rows[2]["observed_correct_total"] == [1, 1] and rows[2]["skip_as_failure_pass_at_1"] == 0.5
+    assert rows[3]["observed_correct_total"] == [0, 2] and rows[3]["skip_as_failure_pass_at_1"] == 0
+    assert rows[-1]["grade_all_control"] == [True] and rows[-1]["skip_as_failure"] == [False]
     result = {
         "upstream_commit": COMMIT,
         "upstream_sha256": digest,
@@ -108,14 +117,14 @@ def main():
         "cases": rows,
         "finding": {
             "mixed_observed": rows[2]["observed"],
-            "mixed_intended": rows[2]["intended_per_candidate"],
+            "mixed_grade_all": rows[2]["grade_all_control"],
             "empty_input_observed": rows[-1]["observed"],
-            "empty_input_intended": rows[-1]["intended_per_candidate"],
+            "empty_input_grade_all": rows[-1]["grade_all_control"],
         },
     }
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
-    output = Path(args.output) if args.output else Path(args.upstream).with_name("witness-output.json")
-    output.write_text(text, encoding="utf-8")
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
     print(text, end="")
 
 

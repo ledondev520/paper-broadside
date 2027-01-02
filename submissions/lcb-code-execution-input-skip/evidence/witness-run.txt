@@ -4,6 +4,14 @@
   "function": "evaluate_score",
   "cases": [
     {
+      "observed_correct_total": [
+        1,
+        1
+      ],
+      "skip_as_failure": [
+        true
+      ],
+      "skip_as_failure_pass_at_1": 1.0,
       "case": "normal_pass",
       "generations": [
         "2"
@@ -13,14 +21,22 @@
       "observed": [
         true
       ],
-      "intended_per_candidate": [
+      "grade_all_control": [
         true
       ],
       "observed_pass_at_1": 1.0,
-      "intended_pass_at_1": 1.0,
+      "grade_all_pass_at_1": 1.0,
       "same": true
     },
     {
+      "observed_correct_total": [
+        0,
+        1
+      ],
+      "skip_as_failure": [
+        false
+      ],
+      "skip_as_failure_pass_at_1": 0.0,
       "case": "normal_fail",
       "generations": [
         "oops"
@@ -30,14 +46,23 @@
       "observed": [
         false
       ],
-      "intended_per_candidate": [
+      "grade_all_control": [
         false
       ],
       "observed_pass_at_1": 0.0,
-      "intended_pass_at_1": 0.0,
+      "grade_all_pass_at_1": 0.0,
       "same": true
     },
     {
+      "observed_correct_total": [
+        1,
+        1
+      ],
+      "skip_as_failure": [
+        true,
+        false
+      ],
+      "skip_as_failure_pass_at_1": 0.5,
       "case": "mixed_counterexample",
       "generations": [
         "2",
@@ -48,19 +73,28 @@
       "observed": [
         true
       ],
-      "intended_per_candidate": [
+      "grade_all_control": [
         true,
         false
       ],
       "observed_pass_at_1": 1.0,
-      "intended_pass_at_1": 0.5,
+      "grade_all_pass_at_1": 0.5,
       "same": false
     },
     {
+      "observed_correct_total": [
+        0,
+        2
+      ],
+      "skip_as_failure": [
+        false,
+        false
+      ],
+      "skip_as_failure_pass_at_1": 0.0,
       "case": "all_skipped_fallback",
       "generations": [
         "1",
-        "11"
+        "1"
       ],
       "input": "1",
       "expected_output": "2",
@@ -68,26 +102,40 @@
         false,
         false
       ],
-      "intended_per_candidate": [
+      "grade_all_control": [
         false,
         false
       ],
       "observed_pass_at_1": 0.0,
-      "intended_pass_at_1": 0.0,
+      "grade_all_pass_at_1": 0.0,
       "same": true
     },
     {
+      "observed_correct_total": [
+        0,
+        0
+      ],
+      "skip_as_failure": [],
+      "skip_as_failure_pass_at_1": null,
       "case": "empty_generation_list",
       "generations": [],
       "input": "1",
       "expected_output": "2",
       "observed": [],
-      "intended_per_candidate": [],
+      "grade_all_control": [],
       "observed_pass_at_1": null,
-      "intended_pass_at_1": null,
+      "grade_all_pass_at_1": null,
       "same": true
     },
     {
+      "observed_correct_total": [
+        0,
+        1
+      ],
+      "skip_as_failure": [
+        false
+      ],
+      "skip_as_failure_pass_at_1": 0.0,
       "case": "empty_input_boundary",
       "generations": [
         "2"
@@ -97,11 +145,11 @@
       "observed": [
         false
       ],
-      "intended_per_candidate": [
+      "grade_all_control": [
         true
       ],
       "observed_pass_at_1": 0.0,
-      "intended_pass_at_1": 1.0,
+      "grade_all_pass_at_1": 1.0,
       "same": false
     }
   ],
@@ -109,14 +157,14 @@
     "mixed_observed": [
       true
     ],
-    "mixed_intended": [
+    "mixed_grade_all": [
       true,
       false
     ],
     "empty_input_observed": [
       false
     ],
-    "empty_input_intended": [
+    "empty_input_grade_all": [
       true
     ]
   }

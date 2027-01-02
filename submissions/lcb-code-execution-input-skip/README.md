@@ -1,12 +1,12 @@
-# 新主张 · LiveCodeBench Code Execution 评分漏计候选
+# LiveCodeBench 部分答案回显输入时，计分分母变小
 
 ## 一句话标题
 
-LiveCodeBench 代码执行评分漏掉输入回显候选
+LiveCodeBench 部分答案回显输入时，计分分母变小
 
 ## 一分钟读懂
 
-LiveCodeBench 要模型看一段程序和输入，写出程序输出。论文说只有执行断言 `assert f(input)==答案` 通过才算对。固定代码却先检查“输入文本是否出现在答案里”，命中就跳过执行，也没有补一个失败结果。两次采样中，一份正确答案 `2` 和一份错误回显 `1` 会只留下 `[True]`，Pass@1 从应有的 50% 变成 100%。这只证明评分器漏计候选，不推算论文榜单变化。
+LiveCodeBench 让模型预测程序输出。假设输入是 1，正确输出是 2。两次回答 2 和 1 时，评分器跳过回显输入的 1，只剩一次正确，得 1/1。若两次都回答 1，程序反而按原次数补两个失败，得 0/2。
 
 ## 原说法
 
@@ -14,15 +14,15 @@ LiveCodeBench 要模型看一段程序和输入，写出程序输出。论文说
 
 ## 动手核对
 
-运行如下。`PYTHONDONTWRITEBYTECODE=1 python evidence/witness.py --upstream <clone>/.../compute_code_execution_metrics.py --output evidence/witness-output.json`。脚本校验 SHA-256，对照输入 `1`、期望 `2`、候选 `["2","1"]`。
+分别给出两组回答 [2,1] 和 [1,1]。先去掉包含输入文本 1 的回答，若没有剩余，就按原回答数补失败。再试另一种算法，每次跳过都记一次失败。两组各有几次正确，分母是多少？
 
 ## 核对结果
 
-AST 实跑得到实际 `[True]`，逐候选应为 `[True, False]`，对应 Pass@1 为 100% 与 50%。正常正确、正常错误、全候选跳过、空候选和空输入边界也已覆盖。原因是第 12–13 行对命中输入的候选执行 `pass`，第 17–18 行只在全部候选都跳过时补失败值。
+部分回显时，公开程序得到 1/1，即 100%。每个跳过项都计失败的对照得到 1/2，即 50%。全部回显时两种口径都得到 0/2。
 
 ## 证据边界
 
-实跑的是固定评分函数和一个无第三方依赖的最小 Python 函数，执行器用标准库子进程模拟真实断言检查。没有重跑 479 个样本、模型生成或论文表格，因此不能声称榜单、排名或具体模型分数已经改变。空输入是边界反例，说明该过滤还会误伤本应正确的输出。
+把跳过项计失败是一种对照。输出也可能碰巧包含输入，逐条执行与直接记失败并不总相同。只运行了固定评分函数和合成样例，未重算 479 条样本或榜单。
 
 ## 来源定位
 
@@ -40,8 +40,11 @@ AST 实跑得到实际 `[True]`，逐候选应为 `[True, False]`，对应 Pass@
 
 - 程序为 `def f(x): return x + 1`，输入为 `1`，真实输出为 `2`。
 - 单独候选 `2` 走断言并通过，单独候选 `oops` 走断言并失败，二者是正常对照。
-- 候选列表 `["2", "1"]` 中，`"1"` 包含输入文本。上游函数只返回 `[True]`。逐候选执行应返回 `[True, False]`。按同一 Pass@1 公式，前者为 1.0，后者为 0.5。
-- 当输入为空字符串时，Python 的 `"" in g` 对任何答案都为真。见证脚本显示正确候选 `2` 被跳过并记为 `False`，逐候选断言则为 `True`。这属于边界异常，不代表公开数据一定含空输入。
+- 候选列表 `["2", "1"]` 中，`"1"` 包含输入文本。上游函数只返回 `[True]`。若将被跳过项计为失败，则得到 `[True, False]`。按同一 Pass@1 公式，前者为 1.0，后者为 0.5。
+- 两次都回显输入，即 ["1","1"]，没有任何结果留下。第 17–18 行按原长度补两个失败，分母恢复为 2，得到 0/2。见证对照三种算法，分别是上游过滤、跳过计失败、逐候选检查等式。第 45–47 行的单题 Pass@1 按正确数除以返回长度独立复算，未运行整条评测流水线。空候选列表分母为零，复算值留空。
+- 当输入为空字符串时，Python 的 `"" in g` 对任何答案都为真。见证脚本显示正确候选 `2` 被跳过并记为 `False`，对照逐候选检查预设输出与候选的等式则为 `True`。这属于边界异常，不代表公开数据一定含空输入。
+
+复跑命令为 `python3 -S evidence/witness.py --upstream <compute_code_execution_metrics.py> --output evidence/witness-output.json`。
 
 ### 查重记录
 
@@ -49,17 +52,30 @@ AST 实跑得到实际 `[True]`，逐候选应为 `[True, False]`，对应 Pass@
 
 ### 附件清单
 
-- `evidence/dedup-proof.txt`，四重查重原始记录，可公开。
-- `evidence/witness.py`，仅标准库的 AST 见证脚本。通过 `--upstream` 读取外部固定上游文件，先核 SHA-256，再提取并执行真实 `evaluate_score`，不复制上游源码，可公开。
-- `evidence/witness-output.json`，正常、反例和边界分支的机器可读结果，可公开。
-- `evidence/witness-run.txt`，见证脚本实跑输出，可公开。
-- `evidence/source-check.txt`，固定 PDF 页码、章节、代码行号和提交核对摘录，可公开。
-- `evidence/source-hashes.txt`，论文 PDF 与上游评分文件的 SHA-256，可公开。
+- `evidence/dedup-proof.txt`，四重查重原始记录。
+- `evidence/witness.py`，仅标准库的 AST 见证脚本。通过 `--upstream` 读取外部固定上游文件，先核 SHA-256，再提取并执行真实 `evaluate_score`，不复制上游源码。
+- `evidence/witness-output.json`，正常、反例和边界分支的机器可读结果。
+- `evidence/witness-run.txt`，见证脚本实跑输出。
+- `evidence/source-check.txt`，固定 PDF 页码、章节、代码行号和提交核对摘录。
+- `evidence/source-hashes.txt`，论文 PDF 与上游评分文件的 SHA-256。
 - `evidence/word-counts.json`，八段正文严格字数核验，CC BY 4.0。
 - `evidence/LICENSE.txt`，分层许可声明，MITNC-1.0（No Claude）。
-- `evidence/share-card.txt`，本地 Astro `/contribute/` 实测复制证据卡全文，MITNC-1.0（No Claude）。
-- `evidence/interactive-card-record.md`，本地 Astro `/contribute/` 三步互动切换与复制卡实测记录，MITNC-1.0（No Claude）。
+- `evidence/share-card.txt`，本版复制卡由仓库函数生成，浏览器复测待完成。
+- `evidence/interactive-card-record.md`，复制卡校验及待复测说明。
 
 ### 许可与 AI 披露
 
-本目录原创代码和文档按 [MITNC-1.0（No Claude）](https://github.com/stlin256/paper-broadside/blob/main/LICENSE) 提供，原创结构化元数据按 [CC BY 4.0](https://github.com/stlin256/paper-broadside/blob/main/DATA-LICENSE.md) 提供。第三方论文、仓库和数据不随包复制，仅保留固定 HTTPS 链接与 SHA-256，并遵守其原许可。选题、检索、逐页核对、AST 见证脚本、实跑和撰稿使用 Codex GPT-6.3 Astra，未使用 Claude。已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡实测，记录见 `evidence/interactive-card-record.md`。
+上游短摘抄及分享卡中的对应引文保留原许可与语境，不重新授权。原创部分的许可不涵盖这些引文。本版由 Codex GPT-6.3 Astra 补充对照与摘抄，浏览器复测、本人利益关系和附件许可及脱敏确认均待完成。
+
+本目录原创代码和文档按 [MITNC-1.0（No Claude）](https://github.com/stlin256/paper-broadside/blob/main/LICENSE) 提供，原创结构化元数据按 [CC BY 4.0](https://github.com/stlin256/paper-broadside/blob/main/DATA-LICENSE.md) 提供。第三方论文、仓库和数据未全文收录，列出固定链接、哈希与必要短摘抄，并遵守其原许可。选题、检索、逐页核对、AST 见证脚本、实跑和撰稿使用 Codex GPT-6.3 Astra，未使用 Claude。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/LiveCodeBench/LiveCodeBench/blob/28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24/lcb_runner/evaluation/compute_code_execution_metrics.py#L17-L18
+定位 28fef95，compute_code_execution_metrics.py 第 17–18 行
+批注 只有结果列表为空才按原候选数补失败。第 46 行用补齐或过滤后的长度作分母。
+~~~
+    if ⟦len(execution_results) == 0⟧:
+        execution_results = [False] * len(gs)
+~~~
