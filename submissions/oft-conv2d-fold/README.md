@@ -60,3 +60,18 @@ AST 实跑的旧版为 `[32,32,36,36]`，正确排列的重叠求和为 `[24,28,
 - [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　互动卡记录，MITNC-1.0
 
 本调查由 OpenAI Codex（GPT-6.3 Astra）参与检索、AST witness 编写和文字整理，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创实验记录按 CC BY 4.0 提供。互动卡文本已同步三路数值与 24/32 手算，Astro 实测已在正式入口完成。操作者确认声明发布在对应 PR 讨论中。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/huggingface/peft/blob/2f01ee6681b164efa52d8be7d21831eb3e113cbe/src/peft/tuners/oft/layer.py#L236-L241
+定位 2f01ee66，layer.py 第 236–241 行
+批注 第 233 行把轴排成 [B, C, H_out, W_out, K_H, K_W] 后未交换窗口与核内维就直接 view 进 F.fold，导致重叠滑窗错位累加。
+~~~
+x_folded = F.fold(
+    ⟦x_reshaped.view(batch_size, in_channels * kernel_height * kernel_width, out_height * out_width)⟧,
+    output_size=(in_height, in_width),
+    kernel_size=(kernel_height, kernel_width),
+    stride=(1, 1),
+)
+~~~
