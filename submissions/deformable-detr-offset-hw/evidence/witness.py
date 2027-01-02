@@ -74,14 +74,21 @@ class Point:
     def __add__(self, other):
         return Point(self.values[0] + other.values[0], self.values[1] + other.values[1])
 
+    def __mul__(self, other):
+        x, y = other.values if isinstance(other, Point) else (other, other)
+        return Point(self.values[0] * x, self.values[1] * y)
+
     def as_list(self):
         return list(self.values)
 
 
 class ReferencePoints:
-    shape = (1, 1, 2, 2)
+    def __init__(self, dim):
+        self.shape = (1, 1, 2, dim)
 
-    def __getitem__(self, _key):
+    def __getitem__(self, key):
+        if self.shape[-1] == 4 and key[-1] == slice(2, None):
+            return Point(0.4, 0.2)
         return Point(0.5, 0.5)
 
 
@@ -90,6 +97,8 @@ class OffsetTensor:
         return self
 
     def __truediv__(self, normalizer):
+        if isinstance(normalizer, int):
+            return Point(0.2 / normalizer, 0.2 / normalizer)
         # One non-square level is sufficient to distinguish (H,W) from (W,H).
         h, w = normalizer.rows[0]
         return Point(0.2 / h, 0.2 / w)
@@ -174,13 +183,16 @@ def run_forward(sha):
     flattened.shape = (1, 8, 1)  # 2*3 + 1*2
     spatial = SpatialShapes([(2, 3), (1, 2)])
     starts = GenericTensor()
-    reference = ReferencePoints()
-    forward(self, query, reference, flattened, spatial, starts, None)
-    if capture.locations is None:
-        raise AssertionError("upstream forward did not reach sampling locations")
+    locations = {}
+    for dim in (2, 4):
+        capture.locations = None
+        forward(self, query, ReferencePoints(dim), flattened, spatial, starts, None)
+        assert capture.locations is not None
+        locations[dim] = capture.locations.as_list()
     return {
         "source_sha256": raw_sha256,
-        "sampling_locations_xy": capture.locations.as_list(),
+        "sampling_locations_xy": locations[2],
+        "box_sampling_locations_xy": locations[4],
         "source_lines": {"branch_start": [i for i, line in enumerate(lines, 1) if "reference_points.shape[-1] == 2" in line][0],
                          "normalization": [i for i, line in enumerate(lines, 1) if "sampling_offsets /" in line][0]},
     }
@@ -194,7 +206,10 @@ def main():
     assert old["sampling_locations_xy"] == expected_old
     assert fixed["sampling_locations_xy"] == expected_fixed
     assert old["sampling_locations_xy"] != fixed["sampling_locations_xy"]
+    assert old["box_sampling_locations_xy"] == fixed["box_sampling_locations_xy"] == [0.54, 0.52]
     result = {
+        "box_xywh": [0.5, 0.5, 0.4, 0.2],
+        "n_points": 1,
         "ast_direct_execution": True,
         "third_party_dependencies": [],
         "input_spatial_shapes_hw": [[2, 3], [1, 2]],
@@ -203,7 +218,7 @@ def main():
         "expected_denominator_xy": ["W", "H"],
         "released_parent": old,
         "fixed_merge": fixed,
-        "conclusion": "released parent uses [H,W] for xy offsets; fixed merge uses [W,H]",
+        "conclusion": "2D points only: released parent uses [H,W] for xy offsets; fixed merge uses [W,H]",
     }
     print(json.dumps(result, indent=2, sort_keys=True))
 

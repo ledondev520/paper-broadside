@@ -1,11 +1,21 @@
 {
   "ast_direct_execution": true,
-  "conclusion": "released parent uses [H,W] for xy offsets; fixed merge uses [W,H]",
+  "box_xywh": [
+    0.5,
+    0.5,
+    0.4,
+    0.2
+  ],
+  "conclusion": "2D points only: released parent uses [H,W] for xy offsets; fixed merge uses [W,H]",
   "expected_denominator_xy": [
     "W",
     "H"
   ],
   "fixed_merge": {
+    "box_sampling_locations_xy": [
+      0.54,
+      0.52
+    ],
     "sampling_locations_xy": [
       0.5666666666666667,
       0.6
@@ -26,6 +36,7 @@
       2
     ]
   ],
+  "n_points": 1,
   "offset_xy": [
     0.2,
     0.2
@@ -35,6 +46,10 @@
     0.5
   ],
   "released_parent": {
+    "box_sampling_locations_xy": [
+      0.54,
+      0.52
+    ],
     "sampling_locations_xy": [
       0.6,
       0.5666666666666667
