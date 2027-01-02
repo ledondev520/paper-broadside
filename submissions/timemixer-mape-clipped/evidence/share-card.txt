@@ -1,7 +1,12 @@
-TimeMixer 的 MAPE 少乘 100，还把大于 500% 的误差清零
-TimeMixer 用多尺度混合预测交通、天气等序列。论文 v1 第 13 页把 MAPE 写成百分比平均值。固定代码第 26–29 行先算相对误差，却不乘 100，并把误差大于 5 的项改成 0。见证脚本实测 pred=2、true=1 得 1，而公式是 100；pred=7、true=1 得 0，而公式是 600。该函数被 PEMS 长期预测测试写入 mape 字段，读数和大误差都会被改变。这里核对的是函数，不推断论文主表已因此重跑。
+TimeMixer 的 MAPE 把超过 500% 的误差置零后仍计入平均
+假设两个时点的真值都是 1，预测分别为 2、7。按论文公式，平均绝对百分比误差（MAPE）是 350%。固定函数却返回 0.5。它把第二项的误差清零后仍除以 2，输出也没有乘 100。即使事后换成百分数，也只得到 50%。
 原说法 · 论文 arXiv:2405.14616v1 第 13 页说明 PEMS 短期预测使用 MAE、MAPE、RMSE，并把 MAPE 定义为 100/F 乘以各时间点绝对百分比误差的总和。该页没有写裁剪规则。
-动手核对 · 先从固定提交下载 `utils/metrics.py`，再运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <UPSTREAM_PATH>`。查看 `evidence/witness-output.json`，比较精确命中、普通误差、500% 边界和超过边界四个案例。
-核对结果 · 标准库 AST 见证实际执行了固定函数。pred=2、true=1 返回 1，论文公式为 100。pred=6、true=1 保留 5，pred=7、true=1 却返回 0，论文公式为 600。零真实值还出现未说明的 NaN 或静默 0。
-证据边界 · 证据确定了函数和论文口径不一致，也确定 PEMS 测试会写出该值。没有重跑完整数据集、重算论文表格或推断排行榜变化。若作者另有未公开的显示换算或裁剪约定，需要固定配置或更正说明来区分。
-来源定位 · https://arxiv.org/pdf/2405.14616v1 第 1 页版本标记和第 13 页 Metric details。https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/utils/metrics.py#L26-L29 固定提交第 26–29 行。https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/exp/exp_long_term_forecasting.py#L333-L350 第 333–350 行。
+动手核对 · 取真值 [1,1]、预测 [2,7]，先算两个相对误差。把大于 5 的项改成零后求平均，再试直接删去该项后求平均，最后将未裁剪的平均值换成百分数。另把 7 改成 6 检查边界。
+核对结果 · 两项相对误差为 1、6。固定函数得到 (1+0)/2=0.5，删除超阈值项则得 1，保留原值并换成百分数得 350%。误差正好为 5 时保留，超过 5 才清零。
+证据边界 · 代码定位到长预测入口的 PEMS 分支。论文表 3 讨论 PEMS 短期任务，缺少将这段代码与表格对应起来的运行记录，不能据此改写表 3。
+来源定位 · https://arxiv.org/pdf/2405.14616v1 第 1 页版本标记和第 13 页 Metric details。 https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/utils/metrics.py#L26-L29 固定提交第 26–29 行。 https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/exp/exp_long_term_forecasting.py#L333-L350 第 333–350 行。
+原文 · 代码
+    mape = ⟦np.where(mape > 5, 0, mape)⟧
+    return np.mean(mape)
+批注　超过 5 的相对误差变成零，数组长度不变，随后对整个数组取均值。
+d6acc201，metrics.py 第 28–29 行　https://github.com/kwuking/TimeMixer/blob/d6acc2017a8b04b2c3d7e612d459c6c8bac20739/utils/metrics.py#L28-L29

@@ -1,4 +1,21 @@
 {
+  "two_point_control": {
+    "pred": [
+      2,
+      7
+    ],
+    "true": [
+      1,
+      1
+    ],
+    "relative_errors": [
+      1.0,
+      6.0
+    ],
+    "upstream_mean": 0.5,
+    "drop_mean": 1.0,
+    "unclipped_percent": 350.0
+  },
   "upstream_file": "utils/metrics.py",
   "upstream_sha256": "09e243e50baa6373286d3fe9954ab99075fa254e310b99769318b666ab92806a",
   "function": "MAPE",

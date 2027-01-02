@@ -1,48 +1,46 @@
 {
-  "method": "Python len(body) after stripping each section body",
-  "sections": [
-    {
-      "title": "一句话标题",
-      "chars": 39,
+  "counts": {
+    "一句话标题": {
+      "length": 37,
       "limit": 50,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "一分钟读懂",
-      "chars": 221,
+    "一分钟读懂": {
+      "length": 111,
       "limit": 240,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "原说法",
-      "chars": 102,
+    "原说法": {
+      "length": 102,
       "limit": 180,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "动手核对",
-      "chars": 178,
+    "动手核对": {
+      "length": 88,
       "limit": 200,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "核对结果",
-      "chars": 120,
+    "核对结果": {
+      "length": 80,
       "limit": 180,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "证据边界",
-      "chars": 92,
+    "证据边界": {
+      "length": 69,
       "limit": 180,
-      "within_limit": true
+      "passed": true
     },
-    {
-      "title": "来源定位",
-      "chars": 327,
+    "来源定位": {
+      "length": 329,
       "limit": 400,
-      "within_limit": true
+      "passed": true
+    },
+    "调查记录": {
+      "length": 2458,
+      "limit": null,
+      "passed": true
     }
-  ],
-  "all_within_limit": true
+  },
+  "all_limited_sections_pass": true,
+  "count_rule": "len(body.strip()) in Python"
 }

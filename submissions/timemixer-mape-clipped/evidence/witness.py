@@ -44,6 +44,20 @@ def unwrap(value):
     return value.value if isinstance(value, Scalar) else float(value)
 
 
+class Vector(list):
+    def __sub__(self, other):
+        return Vector(x - y for x, y in zip(self, other))
+
+    def __truediv__(self, other):
+        return Vector(x / y for x, y in zip(self, other))
+
+    def __abs__(self):
+        return Vector(abs(x) for x in self)
+
+    def __gt__(self, threshold):
+        return [x > threshold for x in self]
+
+
 class FakeNumpy:
     @staticmethod
     def abs(value):
@@ -51,10 +65,14 @@ class FakeNumpy:
 
     @staticmethod
     def where(condition, when_true, when_false):
+        if isinstance(condition, list):
+            return Vector(when_true if flag else x for flag, x in zip(condition, when_false))
         return when_true if condition else when_false
 
     @staticmethod
     def mean(value):
+        if isinstance(value, Vector):
+            return sum(value) / len(value)
         return unwrap(value)
 
 
@@ -115,7 +133,15 @@ def main():
         ("zero_ground_truth_nonzero_prediction", 1.0, 0.0),
     ]
     results = [run_case(mape, *case) for case in cases]
+    pred, true = Vector([2, 7]), Vector([1, 1])
+    errors = [abs((p - t) / t) for p, t in zip(pred, true)]
+    retained = [e for e in errors if e <= 5]
+    pair = {"pred": pred, "true": true, "relative_errors": errors,
+            "upstream_mean": mape(pred, true), "drop_mean": sum(retained) / len(retained),
+            "unclipped_percent": 100 * sum(errors) / len(errors)}
+    assert (pair["upstream_mean"], pair["drop_mean"], pair["unclipped_percent"]) == (0.5, 1, 350)
     output = {
+        "two_point_control": pair,
         "upstream_file": "utils/metrics.py",
         "upstream_sha256": digest,
         "function": "MAPE",
@@ -130,6 +156,7 @@ def main():
             "zero_denominator_is_undefined": all(r["status"] == "undefined_by_paper_denominator" for r in results[-2:]),
         },
     }
+    assert all(output["checks"].values())
     destination = Path(__file__).with_name("witness-output.json")
     destination.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, ensure_ascii=False, indent=2))
