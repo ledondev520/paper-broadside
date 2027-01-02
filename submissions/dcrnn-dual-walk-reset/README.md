@@ -32,7 +32,7 @@ https://arxiv.org/abs/1707.01926v2 论文第 3 页式（2）和第 4 页 DCGRU �
 `evidence/witness.py` 只用 Python 标准库和纯 Python 张量桩，先校验外部文件 SHA-256。`two_support_two_step_legal_graph` 与独立递推不相同，`legal_graph_reset_contrast` 直接记录承接 `[2,1]` 与重置 `[1,2]`。零步、单 support 两步、双 support 一步和合法图三步边界也在 JSON 中。
 
 ### 去重、互动与附件
-四重查重、哈希守卫、页码、代码定位、代数记录、来源索引、运行日志、结果 JSON、分享卡、互动记录和字数统计均在 `evidence/`。调查未受论文作者、项目维护者或结果发布方委托，未声明与其存在经济或其他利益关系。
+四重查重、哈希守卫、页码、代码定位、代数记录、来源索引、运行日志、结果 JSON、分享卡、互动记录和字数统计均在 `evidence/`。调查未受论文作者、项目维护者或结果发布方委托，与论文作者、项目维护者和结果发布方无已知利益关系。本人核对范围覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡；附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏。
 
 ### 附件清单
 - `evidence/LICENSE.txt`
@@ -46,9 +46,23 @@ https://arxiv.org/abs/1707.01926v2 论文第 3 页式（2）和第 4 页 DCGRU �
 - `evidence/share-card.txt`
 - `evidence/sources.json`
 - `evidence/upstream-run.log`
+- `evidence/witness-output.json`
 - `evidence/witness.py`
 - `evidence/word-counts.json`
 调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude。
 
 ### 许可
-原创代码和文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方论文和 DCRNN 代码仅保留固定 HTTPS 链接与 SHA-256，DCRNN 原许可仍由上游保留。
+原创代码和文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方论文和 DCRNN 代码仅保留固定 HTTPS 链接与 SHA-256，DCRNN 原许可仍由上游保留。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/liyaguang/DCRNN/blob/602afd9d767d3aa1c9b3eac51710d6aeee12c227/model/dcrnn_cell.py#L165-L168
+定位 602afd9，dcrnn_cell.py 第 165–168 行
+批注 第二步使用当前 support 的递推，并把 x1、x0 更新为 x2、x1，进入下一 support 前没有恢复最初的 x0。
+~~~
+⟦                    for k in range(2, self._max_diffusion_step + 1):
+                        x2 = 2 * tf.sparse_tensor_dense_matmul(support, x1) - x0
+                        x = self._concat(x, x2)
+                        x1, x0 = x2, x1⟧
+~~~

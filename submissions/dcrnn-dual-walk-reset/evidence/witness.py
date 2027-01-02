@@ -177,7 +177,7 @@ def two_step_recurrence(support, initial):
     return x1, x2
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--upstream',required=True); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--upstream',required=True); ap.add_argument('--output',type=pathlib.Path,default=pathlib.Path(__file__).with_name('witness-output.json')); args=ap.parse_args()
     fn,d=load_fn(pathlib.Path(args.upstream))
     # A is a legal graph. Row normalization leaves it unchanged, and its
     # transpose is the same matrix, so both directional supports are A.
@@ -208,5 +208,7 @@ def main():
     result={'sha256':d,'function':'DCGRUCell._gconv','cases':cases,'legal_graph_reset_contrast':legal_graph_reset_contrast}
     if not (cases[0]['match'] and cases[1]['match'] and cases[2]['match'] and not cases[3]['match'] and cases[4]['match'] and legal_graph_reset_contrast['match']):
         raise SystemExit('witness assertions failed')
-    print(json.dumps(result,indent=2))
+    payload=json.dumps(result,indent=2,sort_keys=True)+"\n"
+    args.output.write_text(payload,encoding='utf-8')
+    print(payload,end='')
 if __name__=='__main__':main()
