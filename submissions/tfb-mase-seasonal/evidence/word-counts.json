@@ -2,7 +2,7 @@
   "method": "Python len(body.strip()) between consecutive H2 headings",
   "sections": {
     "一句话标题": {
-      "count": 33,
+      "count": 37,
       "limit": 50,
       "passed": true
     },

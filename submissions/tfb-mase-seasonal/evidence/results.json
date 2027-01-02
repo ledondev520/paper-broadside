@@ -27,7 +27,7 @@
     },
     {
       "name": "valid-seasonality-3-counterexample",
-      "status": "mismatch",
+      "status": "ok",
       "observed": 0.14285714285714285,
       "expected": 0.1111111111111111,
       "difference": 0.031746031746031744,
@@ -50,7 +50,7 @@
     },
     {
       "name": "valid-seasonality-1-counterexample",
-      "status": "mismatch",
+      "status": "ok",
       "observed": 0.4444444444444444,
       "expected": 0.4,
       "difference": 0.0444444444444444,
@@ -85,9 +85,10 @@
     },
     {
       "name": "short-history-boundary",
-      "status": "exception",
+      "status": "ok",
       "exception_type": "ZeroDivisionError",
       "exception": "float division by zero",
+      "expected_exception": "ZeroDivisionError",
       "seasonality": 3,
       "hist_length": 4
     }

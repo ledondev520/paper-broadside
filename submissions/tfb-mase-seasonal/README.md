@@ -6,7 +6,7 @@
 
 ## 一句话标题
 
-TFB 的 MASE 实现会在误差非零且剩余分母为正时漏掉季节差分
+TFB 的 MASE 实现会在预测误差非零且剩余分母为正时漏掉首个季节差分
 
 ## 一分钟读懂
 
@@ -64,7 +64,7 @@ python evidence/verify_mase.py \
 | 公开默认分支 | 2 | 4 | -1 | 不适用 | 代码跳过 |
 | 短历史边界 | 3 | 4 | `ZeroDivisionError` | 不适用 | 分母为空 |
 
-反例一的完整季节差分为 `60, 90, 120`，平均绝对值为 `90`。上游循环只累加 `90, 120`，却仍按 3 项缩放，所以分母变成 `70`。预测平均绝对误差为 `10`，得到上述两个不同的 MASE。
+反例一的完整季节差分为 `60, 90, 120`，平均绝对值为 `90`。上游循环只累加 `90, 120`，却仍按 3 项缩放，所以分母变成 `70`。预测平均绝对误差为 `10`，得到上述两个不同的 MASE。标题中的“预测误差非零且剩余分母为正”是触发条件，不外推到零误差或无分母情形。
 
 ### 替代解释与未做项
 
@@ -76,7 +76,7 @@ python evidence/verify_mase.py \
 
 `evidence/dedup-proof.txt` 保存本地 cases、submissions、在线 registry 端点和 `gh pr list` 的命令与原样输出。按对象标题、DOI、MASE 和季节性关键词四路均无命中；用户指定的 `/data/registry.json` 端点本轮 HTTP 404，另核对部署根路径 registry 为 HTTP 200 且无命中。
 
-原创代码与文档（本 README、`*.py`、`*.txt`、`*.md`）按 `MITNC-1.0 (No Claude)` 声明。原创结果与结构化元数据 JSON（`results.json`、`sources.json`、`word-counts.json`）按 `CC BY 4.0`，见 `DATA-LICENSE.md`。第三方论文、代码和数据仅保留固定 HTTPS 链接及 SHA-256，不重新授权。AI 工具披露为 OpenAI Codex（GPT-6.3 Astra），未调用 Claude。利益关系、附件来源、公开权限、元数据与脱敏的最终本人确认未代填，不能由本附件代替；本目录只记录可复核的许可边界和脱敏扫描结果。实测命令与结果由本稿脚本直接产生。
+原创代码与文档（本 README、`*.py`、`*.txt`、`*.md`）按 `MITNC-1.0 (No Claude)` 声明。原创结果与结构化元数据 JSON（`results.json`、`sources.json`、`word-counts.json`）按 `CC BY 4.0`，见 `DATA-LICENSE.md`。第三方论文、代码和数据仅保留固定 HTTPS 链接及 SHA-256，不重新授权。AI 工具披露为 OpenAI Codex（GPT-6.3 Astra），未调用 Claude。本轮复核覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡。附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏；与论文作者和评测项目无已知利益关系。操作者最终本人确认仍由主代理收口，本目录只记录可复核的许可边界和脱敏扫描结果。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。实测命令与结果由本稿脚本直接产生。
 
 ### 附件清单
 
@@ -90,3 +90,13 @@ python evidence/verify_mase.py \
 - [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)：遮蔽名称后的互动可读性复核。浏览器预览留待主代理在 Astro 构建页执行。
 - [`evidence/word-counts.json`](evidence/word-counts.json)：七项必填区的 `len(body.strip())` 字数检查结果。
 - [`evidence/LICENSE.txt`](evidence/LICENSE.txt)：原创代码、文档、结构化数据与第三方材料的许可边界。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/decisionintelligence/TFB/blob/7adf118ddf8ebbdd5eee8210df31e7943649855b/ts_benchmark/evaluation/metrics/regression_metrics.py#L67-L67
+定位 7adf118，regression_metrics.py 第 67–67 行
+批注 循环从季节长度加一开始，跳过零基下标等于季节长度的首个季节差分。
+~~~
+⟦    for i in range((seasonality + 1), len(hist_data)):⟧
+~~~

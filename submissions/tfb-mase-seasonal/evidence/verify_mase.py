@@ -91,6 +91,31 @@ def _run_case(mase, name, actual, predicted, hist_data, seasonality, expected_ki
         elif expected_kind == "valid":
             expected = _expected_mase(actual, predicted, hist_data, seasonality)
             passed = math.isclose(observed, expected, rel_tol=1e-12, abs_tol=1e-12)
+        elif expected_kind == "exception":
+            raise AssertionError("exception case returned a value")
+        elif expected_kind == "different":
+            expected = _expected_mase(actual, predicted, hist_data, seasonality)
+            passed = not math.isclose(observed, expected, rel_tol=1e-12, abs_tol=1e-12)
+            result = {
+                "name": name,
+                "status": "ok" if passed else "mismatch",
+                "observed": observed,
+                "expected": expected,
+                "difference": observed - expected,
+                "seasonality": seasonality,
+                "hist_length": len(hist_data),
+            }
+            differences = [
+                abs(hist_data[i] - hist_data[i - seasonality])
+                for i in range(seasonality, len(hist_data))
+            ]
+            result.update({
+                "full_seasonal_differences": differences,
+                "full_difference_mean": sum(differences) / len(differences),
+                "upstream_difference_indices_zero_based": list(range(seasonality + 1, len(hist_data))),
+                "upstream_difference_values": differences[1:],
+            })
+            return result
         else:
             raise AssertionError("unknown expected kind")
         result = {
@@ -115,6 +140,17 @@ def _run_case(mase, name, actual, predicted, hist_data, seasonality, expected_ki
             })
         return result
     except Exception as exc:  # boundary behavior is evidence too
+        if expected_kind == "exception":
+            passed = type(exc).__name__ == "ZeroDivisionError"
+            return {
+                "name": name,
+                "status": "ok" if passed else "mismatch",
+                "exception_type": type(exc).__name__,
+                "exception": str(exc),
+                "expected_exception": "ZeroDivisionError",
+                "seasonality": seasonality,
+                "hist_length": len(hist_data),
+            }
         return {
             "name": name,
             "status": "exception",
@@ -150,7 +186,7 @@ def main():
             [10, 10],
             [0, 10, 30, 60, 100, 150],
             3,
-            "valid",
+            "different",
         ),
         _run_case(
             mase,
@@ -159,7 +195,7 @@ def main():
             [2, 2],
             [0, 1, 3, 6, 10],
             1,
-            "valid",
+            "different",
         ),
         _run_case(
             mase,
@@ -177,7 +213,7 @@ def main():
             [0],
             [0, 1, 2, 3],
             3,
-            "valid",
+            "exception",
         ),
     ]
     result = {
@@ -190,6 +226,9 @@ def main():
             "formula": "mean absolute forecast error divided by mean absolute seasonal-naive training difference",
         },
     }
+    statuses = [case["status"] for case in cases]
+    if statuses != ["ok"] * len(cases):
+        raise SystemExit("witness assertions failed: " + repr(cases))
     payload = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.write_text(payload, encoding="utf-8")
