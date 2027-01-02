@@ -29,7 +29,7 @@ https://arxiv.org/pdf/2203.10244v1 论文 v1，附录 A.3，PDF 第 14 页。 ht
 `evidence/witness.py` 只用 Python 标准库和小型矩阵、穷举指派桩。输出记录等长正常、等长错值、额外预测、缺失预测和单位未匹配惩罚假设。`empty_prediction_guard` 明确记录第 56 行的 0 分路径及未调用 `compute_score`。
 
 ### 查重与附件
-`evidence/dedup-proof.txt` 记录本地 cases/submissions、在线 registry、全部 PR 标题和隐私扫描。未随包放入第三方 PDF 或源码。互动记录、分享卡、运行输出、来源检查和字数统计均已更新。
+`evidence/dedup-proof.txt` 记录本地 cases/submissions、在线 registry、全部 PR 标题和隐私扫描。未随包放入第三方 PDF 或源码。互动记录、分享卡、运行输出、来源检查和字数统计均已更新。与论文作者、ChartQA 项目维护者和结果发布方无已知利益关系。本人核对范围覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡；附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏。
 
 ### 附件清单
 - `evidence/LICENSE-MITNC-1.0.txt`
@@ -46,4 +46,16 @@ https://arxiv.org/pdf/2203.10244v1 论文 v1，附录 A.3，PDF 第 14 页。 ht
 
 
 ### 许可与披露
-原创代码与文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方材料只保留固定 HTTPS 链接、页码、行号、短摘要和 SHA-256。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude，未代替投稿人填写本人确认。
+原创代码与文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方材料只保留固定 HTTPS 链接、页码、行号、短摘要和 SHA-256。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude，未代替投稿人填写本人确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/vis-nlp/ChartQA/blob/044eabfc306abfe9340c5741f0093aefc5973d06/Data%20Extraction/evaluate_data_extraction.py#L23-L25
+定位 044eabf，evaluate_data_extraction.py 第 23–25 行
+批注 指派结果只累加已匹配行列的成本，再除以较长列表长度，未给未匹配值补成本。
+~~~
+⟦    row_ind, col_ind = linear_sum_assignment(cost_matrix)
+    cost = cost_matrix[row_ind, col_ind].sum()
+    score = 1 - cost / max(len(lst1), len(lst2))⟧
+~~~

@@ -5,3 +5,9 @@ ChartQA 固定代码对长方形成本矩阵做线性分配，只累加已匹配
 核对结果 · 非空完全匹配子集加一项或缺一项时，固定 `compute_score` 都返回 1.0。按单位未匹配惩罚假设，两个对三个的对照为 0.6667，差值 0.3333。过滤后预测全空则由第 56 行直接返回 0。
 证据边界 · `0.6667` 依赖每个未匹配值成本为 1 的示例假设，论文未单列该罚值。结论只观察固定代码的匹配项累计和空预测入口，不能把假设写成论文唯一口径。
 来源定位 · https://arxiv.org/pdf/2203.10244v1 论文 v1，附录 A.3，PDF 第 14 页。 https://github.com/vis-nlp/ChartQA/tree/044eabfc306abfe9340c5741f0093aefc5973d06 固定提交，`Data Extraction/evaluate_data_extraction.py` 第 13–18、21–26、56–61 行，SHA-256 为 `778d2fa8c5a3824501c0e4e05f35252ca4e1e77e8b60d60bc5cc6fb2fdfca94d`。
+原文 · 代码
+⟦    row_ind, col_ind = linear_sum_assignment(cost_matrix)
+    cost = cost_matrix[row_ind, col_ind].sum()
+    score = 1 - cost / max(len(lst1), len(lst2))⟧
+批注　指派结果只累加已匹配行列的成本，再除以较长列表长度，未给未匹配值补成本。
+044eabf，evaluate_data_extraction.py 第 23–25 行　https://github.com/vis-nlp/ChartQA/blob/044eabfc306abfe9340c5741f0093aefc5973d06/Data%20Extraction/evaluate_data_extraction.py#L23-L25

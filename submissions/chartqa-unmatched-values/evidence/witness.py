@@ -135,9 +135,16 @@ def main():
         },
         "finding": "For a non-empty exact-match subset, the extracted upstream scorer omits unmatched rectangular assignments, so an extra or missing value can receive score 1.0. An all-empty filtered prediction is handled separately at line 56 and receives 0.",
     }
+    if results[1]["upstream_score"] != 1.0 or results[2]["upstream_score"] != 1.0:
+        raise SystemExit("witness assertion failed: unmatched rectangular values were not omitted")
+    if round(results[1]["unit_penalty_assumption_score"], 4) != 0.6667 or round(results[2]["unit_penalty_assumption_score"], 4) != 0.6667:
+        raise SystemExit("witness assertion failed: unit unmatched penalty comparison")
+    if payload["empty_prediction_guard"]["score"] != 0 or payload["empty_prediction_guard"]["compute_score_called"]:
+        raise SystemExit("witness assertion failed: empty prediction guard")
     output = Path(args.output) if args.output else Path(__file__).with_name("witness-results.json")
-    output.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    output.write_text(text, encoding="utf-8")
+    print(text, end="")
 
 
 if __name__ == "__main__":
