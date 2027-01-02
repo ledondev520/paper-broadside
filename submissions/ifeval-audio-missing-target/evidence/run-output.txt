@@ -1,16 +1,14 @@
 upstream_file=eval_llama_3_70b_combined.py
 sha256=4757e39c0c4cffb75d25664e68f510fd05a3f37f5558451224b9c80c48e14d29
-loaded_functions=format_test,is_word_lowercase,is_word_uppercase
-rule5_present_upper: observed=True expected=True [OK]
-rule5_wrong_case: observed=False expected=False [OK]
-rule5_missing_target: observed=True expected=False [MISMATCH]
-rule6_present_lower: observed=True expected=True [OK]
-rule6_wrong_case: observed=False expected=False [OK]
-rule6_missing_target: observed=True expected=False [MISMATCH]
-empty_rule_skip: observed=True expected=True [OK]
+loaded_functions=format_test,includes_word,is_word_lowercase,is_word_uppercase
+rule=5 text='banana' rule1_present=False observed=True required_any=False required_all=False
+rule=5 text='APPLE' rule1_present=True observed=True required_any=True required_all=True
+rule=5 text='apple' rule1_present=True observed=False required_any=False required_all=False
+rule=5 text='APPLE apple' rule1_present=True observed=True required_any=True required_all=False
+rule=6 text='banana' rule1_present=False observed=True required_any=False required_all=False
+rule=6 text='APPLE' rule1_present=True observed=False required_any=False required_all=False
+rule=6 text='apple' rule1_present=True observed=True required_any=True required_all=True
+rule=6 text='APPLE apple' rule1_present=True observed=True required_any=True required_all=False
+empty_rule_skip=True
 unknown_rule: observed=False expected=False [OK]
-direct_upper_present: observed=True expected=True [OK]
-direct_upper_missing: observed=True expected=False [MISMATCH]
-direct_lower_present: observed=True expected=True [OK]
-direct_lower_missing: observed=True expected=False [MISMATCH]
-witness=CONFIRMED
+witness=ABSENCE_ACCEPTED_OR_ANY_MATCH; correctness depends on task wording

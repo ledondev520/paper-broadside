@@ -1,12 +1,12 @@
-# IFEval-Audio · 指定词大小写缺失时误判为通过
+# IFEval-Audio 指定词缺失时，两条大小写规则都通过
 
 ## 一句话标题
 
-IFEval-Audio 规则 5/6 在指定词缺失时仍判为通过
+IFEval-Audio 指定词缺失时，两条大小写规则都通过
 
 ## 一分钟读懂
 
-IFEval-Audio 测试音频模型能否听懂内容并按文字要求作答。它把“指定词要大写/小写”纳入格式分。固定评测代码先找目标词，找不到时直接返回通过。用 `banana` 检查目标词 `apple`，大写和小写两条规则都被记为通过，独立预期却应不通过。这证明代码路径存在确定的反例，但没有原始 280 条输出，不能推算论文表 1 的分数或排名改多少。
+IFEval-Audio 检查音频模型是否按要求写词。假设指定词是 apple，回答 banana 时，大写和小写两条规则都给通过。回答 APPLE apple 也两条都过，每条都能找到一个合格的词。是否算误判，取决于题目有没有要求必须写出该词、每次都要符合。
 
 ## 原说法
 
@@ -14,15 +14,15 @@ IFEval-Audio 测试音频模型能否听懂内容并按文字要求作答。它�
 
 ## 动手核对
 
-固定上游提交中，规则 5 为目标词大写、规则 6 为目标词小写。在投稿根目录运行 `python3 evidence/verify_rule.py --upstream <eval_llama_3_70b_combined.py>`，对比缺失目标 `banana`/`apple` 与正常对照 `APPLE`/`apple`；“目标词须出现且大小写相符”为本次对照规则。
+分别检查 banana、APPLE 和 APPLE apple。先圈出所有 apple，忽略大小写。再问三件事，词出现了吗？至少一次全大写吗？出现且每次都全大写吗？换成全小写再算一次。
 
 ## 核对结果
 
-外部源码经 SHA-256 校验后由标准库 AST 动态加载。`banana` 对 `apple` 的规则 5、6 都返回 `True`，而独立预期是 `False`。存在目标词时，`APPLE`/大写和 `apple`/小写通过，反例与正常对照均稳定复现。
+固定程序允许缺词，有词时只要求一次合格。banana 缺词，两条都过。APPLE 只过大写。APPLE apple 两条都过。若必须出现，第一例两条都应失败。若还要求每次合格，混写例两条也都应失败。
 
 ## 证据边界
 
-这确认了“目标词缺失即通过”的局部评分机制。即使参考答案含目标词，模型漏写目标词仍可能抬高 IFR；但无 280 条原始题目与模型输出，不能量化表 1 的 IFR、OSR 或排名变化，需逐例评分日志核实。
+未取得受限题面与逐题输出。若题目只约束出现时的写法，缺词通过可以成立。只有题目明确要求出现时，才能把缺词通过判为误计。未重算 280 条样本的格式遵循率或排名。
 
 ## 来源定位
 
@@ -40,25 +40,26 @@ https://arxiv.org/pdf/2505.16774v2 PDF p.2 §3.1、p.3 §3.5、p.4 Table 1、pp.
 
 论文第 2 页 §3.1 将大小写列为 Capitalization Requirements。第 3 页 §3.5 说规则化评分产生 IFR。附录 C 第 7–8 页把 `format_test` 作为独立规则评分，并在联合判分中令 `success = correctness AND instruction_following`。
 
-固定源码的 `format_test` 在 L42–45 将规则 5、6 分别分派给 `is_word_uppercase` 和 `is_word_lowercase`。两个函数在 L79–91 用不区分大小写的正则查找目标词。关键分支是 `if not matches: return True`。因此目标词没出现时，函数直接把规则判为满足。
+固定源码的 `format_test` 在 L41–44 将规则 5、6 分别分派给 `is_word_uppercase` 和 `is_word_lowercase`。两个函数在 L79–91 用不区分大小写的正则查找目标词。因此目标词没出现时，函数直接把规则判为满足。
 
 ### 实跑方法与结果
 
 运行目录为本投稿根目录（`submissions/ifeval-audio-missing-target/`）。命令如下，`<UPSTREAM_ROOT>` 仅表示外部固定仓库目录，不是本机路径：
 
 ```text
-python3 evidence/verify_rule.py --upstream <UPSTREAM_ROOT>/src/dataset_src/eval_methods/eval_llama_3_70b_combined.py
+python3 -S evidence/verify_rule.py --upstream <UPSTREAM_ROOT>/src/dataset_src/eval_methods/eval_llama_3_70b_combined.py
 ```
 
-见证脚本只用 Python 标准库，先校验 SHA-256，再通过 AST 选取并动态执行上游真实函数。它覆盖规则 5/6 的存在、错误大小写、目标缺失、空规则跳过、未知规则，以及两个辅助函数的匹配与不匹配分支。没有复制上游 `.py` 到证据目录。结果见 `evidence/run-output.txt`。核心输出为：
+见证脚本只用 Python 标准库，先校验 SHA-256，再通过 AST 选取并动态执行上游真实函数。它覆盖规则 5/6 的存在、错误大小写、目标缺失、空规则跳过、未知规则，以及两个辅助函数的匹配与不匹配分支。没有复制上游 `.py` 到证据目录。结果见 evidence/run-output.txt。以 apple 为目标，两条规则分别运行。表中每格依次表示大写、小写的判定。
 
-```text
-rule5_missing_target: observed=True expected=False [MISMATCH]
-rule6_missing_target: observed=True expected=False [MISMATCH]
-witness=CONFIRMED
-```
+| 回答 | 出现 | 固定程序 | 必须出现且至少一次合格 | 必须出现且每次合格 |
+| --- | --- | --- | --- | --- |
+| banana | 否 | 过、过 | 否、否 | 否、否 |
+| APPLE | 是 | 过、否 | 过、否 | 过、否 |
+| apple | 是 | 否、过 | 否、过 | 否、过 |
+| APPLE apple | 是 | 过、过 | 过、过 | 否、否 |
 
-正常对照 `APPLE`/`apple` 均通过，`banana` 反例均被上游判为通过。独立预期要求“目标词必须出现且大小写符合”，所以缺失目标不应通过。
+第 33–34 行另有规则 1 专查目标词是否出现。对同样四个输入，规则 1 的实测结果与表中“出现”列一致。未取得逐题指令，不能从大小写分类推导出强制出现的要求。若只要求出现时每次都合格，缺词可通过，混写仍会失败。
 
 ### 替代解释、未做项与影响
 
@@ -70,7 +71,9 @@ witness=CONFIRMED
 
 ### 许可与 AI 参与
 
-原创 README、脚本、文本和 Markdown 按 MITNC-1.0 (No Claude) 声明。原创 JSON 元数据按 CC BY 4.0 声明。第三方论文、代码和数据只保留固定链接、版本与哈希，不重新授权。本调查由当前 Codex（GPT-6.3 Astra）完成，未调用 Claude；AI 负责源码定位、标准库见证脚本和文字整理，未调用外部模型 API，未下载 gated 音频或逐题数据。本地 Astro `/contribute/` 互动卡与三步切换实测已完成并记录在 `evidence/interactive-card-record.md`。
+上游短摘抄及分享卡中的对应引文保留原许可与语境，不重新授权。原创部分的许可不涵盖这些引文。本版由 Codex GPT-6.3 Astra 补充对照与摘抄，浏览器复测、本人利益关系和附件许可及脱敏确认均待完成。
+
+原创 README、脚本、文本和 Markdown 按 MITNC-1.0 (No Claude) 声明。原创 JSON 元数据按 CC BY 4.0 声明。第三方论文、代码和数据列出固定链接、版本、哈希与短摘抄，不重新授权。本调查由当前 Codex（GPT-6.3 Astra）完成，未调用 Claude；AI 负责源码定位、标准库见证脚本和文字整理，未调用外部模型 API，未下载 gated 音频或逐题数据。
 
 ### 附件清单
 
@@ -82,4 +85,16 @@ witness=CONFIRMED
 - `evidence/LICENSE.txt`：双许可声明。
 - `evidence/word-counts.json`：八段字数校验结果。
 - `evidence/share-card.txt`：独立分享卡。
-- `evidence/interactive-card-record.md`：遮蔽名称后的可读性复核记录。
+- `evidence/interactive-card-record.md`：复制卡校验与待复测说明。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/AudioLLMs/AudioBench/blob/5bfe783da3dba8ee2732aedadbf9725ca22b6e87/src/dataset_src/eval_methods/eval_llama_3_70b_combined.py#L82-L84
+定位 5bfe783，eval_llama_3_70b_combined.py 第 82–84 行
+批注 大写规则没有匹配时直接通过，有匹配时只需一次大写。小写规则见第 89–91 行。
+~~~
+    if not matches:
+        ⟦return True⟧
+    return any(match.isupper() for match in matches)
+~~~

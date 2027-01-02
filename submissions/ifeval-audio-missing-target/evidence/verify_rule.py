@@ -12,7 +12,7 @@ import io
 from pathlib import Path
 
 EXPECTED_SHA256 = "4757e39c0c4cffb75d25664e68f510fd05a3f37f5558451224b9c80c48e14d29"
-REQUIRED_FUNCTIONS = {"format_test", "is_word_uppercase", "is_word_lowercase"}
+REQUIRED_FUNCTIONS = {"format_test", "includes_word", "is_word_uppercase", "is_word_lowercase"}
 
 
 def load_upstream(path: Path) -> dict[str, object]:
@@ -48,18 +48,11 @@ def load_upstream(path: Path) -> dict[str, object]:
     return namespace
 
 
-def semantic_oracle(text: str, target: str, case: str) -> bool:
-    """Independent expectation for a targeted word-case requirement."""
+def conventions(text, target, predicate):
     import re
-
-    matches = re.findall(r"\b" + re.escape(target) + r"\b", text, re.IGNORECASE)
-    if not matches:
-        return False
-    if case == "upper":
-        return all(match.isupper() for match in matches)
-    if case == "lower":
-        return all(match.islower() for match in matches)
-    raise ValueError(case)
+    words = re.findall(r"\b" + re.escape(target) + r"\b", text, re.IGNORECASE)
+    present = bool(words)
+    return present, any(map(predicate, words)), present and all(map(predicate, words))
 
 
 def main() -> int:
@@ -71,54 +64,24 @@ def main() -> int:
     upper = ns["is_word_uppercase"]
     lower = ns["is_word_lowercase"]
 
-    checks = [
-        ("rule5_present_upper", lambda: format_test("APPLE", "5", "apple"), True),
-        ("rule5_wrong_case", lambda: format_test("apple", "5", "apple"), False),
-        ("rule5_missing_target", lambda: format_test("banana", "5", "apple"), semantic_oracle("banana", "apple", "upper")),
-        ("rule6_present_lower", lambda: format_test("apple", "6", "apple"), True),
-        ("rule6_wrong_case", lambda: format_test("APPLE", "6", "apple"), False),
-        ("rule6_missing_target", lambda: format_test("banana", "6", "apple"), semantic_oracle("banana", "apple", "lower")),
-        ("empty_rule_skip", lambda: format_test("anything", "", ""), True),
-    ]
-
-    failed = False
-    for name, call, expected in checks:
-        observed = bool(call())
-        status = "OK" if observed == expected else "MISMATCH"
-        print(f"{name}: observed={observed} expected={expected} [{status}]")
-        if observed != expected:
-            failed = True
+    for rule, helper, predicate in (("5", upper, str.isupper), ("6", lower, str.islower)):
+        for text in ("banana", "APPLE", "apple", "APPLE apple"):
+            present, required_any, required_all = conventions(text, "apple", predicate)
+            assert bool(format_test(text, "1", "apple")) == present
+            observed = bool(format_test(text, rule, "apple"))
+            assert observed == bool(helper(text, "apple")) == (not present or required_any)
+            print(f"rule={rule} text={text!r} rule1_present={present} observed={observed} "
+                  f"required_any={required_any} required_all={required_all}")
+    assert format_test("anything", "", "")
+    print("empty_rule_skip=True")
 
     # Exercise the explicit unknown-rule branch without retaining its diagnostic text.
     diagnostic = io.StringIO()
     with contextlib.redirect_stdout(diagnostic):
         unknown = bool(format_test("anything", "99", "x"))
     print(f"unknown_rule: observed={unknown} expected=False [{('OK' if not unknown else 'MISMATCH')}]")
-    if unknown:
-        failed = True
-
-    # Call the helpers directly to cover both match and no-match branches.
-    direct = [
-        ("direct_upper_present", bool(upper("APPLE", "apple")), True),
-        ("direct_upper_missing", bool(upper("banana", "apple")), False),
-        ("direct_lower_present", bool(lower("apple", "apple")), True),
-        ("direct_lower_missing", bool(lower("banana", "apple")), False),
-    ]
-    for name, observed, expected in direct:
-        status = "OK" if observed == expected else "MISMATCH"
-        print(f"{name}: observed={observed} expected={expected} [{status}]")
-        if observed != expected:
-            failed = True
-
-    print("witness=" + ("CONFIRMED" if failed else "NOT_CONFIRMED"))
-    # The two missing-target mismatches are the intended witness. A different failure
-    # means the fixed source or extraction path changed and should stop review.
-    intended = [
-        bool(format_test("banana", "5", "apple")) is True,
-        bool(format_test("banana", "6", "apple")) is True,
-    ]
-    if not all(intended):
-        raise SystemExit("EXPECTED_UPSTREAM_BEHAVIOR_CHANGED")
+    assert not unknown
+    print("witness=ABSENCE_ACCEPTED_OR_ANY_MATCH; correctness depends on task wording")
     return 0
 
 
