@@ -109,6 +109,10 @@ def run_case(cls, case):
     return {
         "name": case["name"],
         "dict_branch": case["dict_branch"],
+        "interior_weight": case["interior_weight"],
+        "boundary_weight": case["boundary_weight"],
+        "interior": case["interior"],
+        "boundary": case["boundary"],
         "actual": actual,
         "expected_weighted_sum": expected,
         "delta": actual - expected,
@@ -125,7 +129,9 @@ def main():
     bad_cls, bad_meta = class_from_source(args.bad, BAD_SHA256)
     fixed_cls, fixed_meta = class_from_source(args.fixed, FIX_SHA256)
     cases = [
-        {"name": "normal_scalar", "interior_weight": 1.0, "boundary_weight": 1.0, "interior": 3.0, "boundary": 5.0, "dict_branch": False},
+        {"name": "off_scalar", "interior_weight": 0.0, "boundary_weight": 1.0, "interior": 100.0, "boundary": 0.0, "dict_branch": False},
+        {"name": "off_dict", "interior_weight": 0.0, "boundary_weight": 1.0, "interior": 100.0, "boundary": 0.0, "dict_branch": True},
+        {"name": "unit_scalar", "interior_weight": 1.0, "boundary_weight": 1.0, "interior": 3.0, "boundary": 5.0, "dict_branch": False},
         {"name": "weighted_scalar_minimal", "interior_weight": 0.01, "boundary_weight": 1.0, "interior": 100.0, "boundary": 0.0, "dict_branch": False},
         {"name": "zero_interior_scalar", "interior_weight": 0.01, "boundary_weight": 2.0, "interior": 0.0, "boundary": 4.0, "dict_branch": False},
         {"name": "dict_branch_control", "interior_weight": 0.01, "boundary_weight": 2.0, "interior": 3.0, "boundary": 4.0, "dict_branch": True},
@@ -133,8 +139,18 @@ def main():
     print(json.dumps({"source": "bad", **bad_meta}, sort_keys=True))
     print(json.dumps({"source": "fixed", **fixed_meta}, sort_keys=True))
     for case in cases:
-        print(json.dumps({"source": "bad", **run_case(bad_cls, case)}, sort_keys=True))
-        print(json.dumps({"source": "fixed", **run_case(fixed_cls, case)}, sort_keys=True))
+        old = run_case(bad_cls, case)
+        new = run_case(fixed_cls, case)
+        assert new["delta"] == 0
+        if case["dict_branch"]:
+            assert old["delta"] == 0
+        else:
+            assert old["actual"] == case["interior_weight"] + case["interior"] + case["boundary_weight"] * case["boundary"]
+        if case["name"].startswith("off_"):
+            assert new["actual"] == 0
+            assert old["actual"] == (0 if case["dict_branch"] else 100)
+        print(json.dumps({"source": "bad", **old}, sort_keys=True))
+        print(json.dumps({"source": "fixed", **new}, sort_keys=True))
 
 
 if __name__ == "__main__":

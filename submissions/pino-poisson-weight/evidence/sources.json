@@ -12,7 +12,7 @@
     "commit": "c974096a91fe484ae4059810f6bdddc0c8922b0d",
     "sha256": "d5c3cade16ffba52ac4686a5f07b95745b3747ff7eb9fc84050d99682baf12e6",
     "location": "PoissonEqnLoss.__call__, scalar else branch, source line 222",
-    "license_note": "第三方源码不复制，仅以固定链接、行号和哈希定位"
+    "license_note": "第 222 行短摘抄保留原许可与语境，不重新授权"
   },
   "fix_source": {
     "url": "https://github.com/neuraloperator/neuraloperator/blob/33c5f944e1575fe41927c0f2f0c9f9a4813df68c/neuralop/losses/equation_losses.py#L217-L224",
@@ -20,7 +20,7 @@
     "commit": "33c5f944e1575fe41927c0f2f0c9f9a4813df68c",
     "sha256": "eb14bf24c9580ddda33afdf2d71ef366fb86418259c7bf414fd5d3c0dfaf94b9",
     "location": "PoissonEqnLoss.__call__, scalar else branch, source line 222",
-    "license_note": "第三方源码不复制，仅以固定链接、行号和哈希定位"
+    "license_note": "第 222 行短摘抄保留原许可与语境，不重新授权"
   },
   "upstream_fix": {
     "url": "https://github.com/neuraloperator/neuraloperator/pull/619",
