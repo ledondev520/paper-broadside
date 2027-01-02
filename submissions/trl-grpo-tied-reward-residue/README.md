@@ -22,7 +22,7 @@ TRL 顺序归约下常量奖励可出现非零优势
 
 ## 证据边界
 
-纯标准库见证复现的是 float32 顺序归约残差。`0.001190538` 只适用于 TRL 分母加 `1e-4` 且均值未精确命中的旧路径；精确均值的常量组为零。论文直接除 std 时常量组是 `0/0`。未重跑训练或论文实验。
+纯标准库见证复现的是 TRL 分母含 `std_rewards + 1e-4`、按 float32 顺序归约且均值未精确命中的残差。`0.001190538` 只适用于 TRL 分母加 `1e-4` 且均值未精确命中的旧路径；精确均值的常量组为零。论文直接除 std 时常量组是 `0/0`。未重跑训练或论文实验。
 
 ## 来源定位
 
@@ -42,7 +42,7 @@ TRL 顺序归约下常量奖励可出现非零优势
 
 ### AST witness 与可复核材料
 
-[`evidence/witness.py`](evidence/witness.py) 仅用 Python 标准库 `urllib.request`、`hashlib`、`struct`、`ast` 在线拉取两份固定 commit 并校验哈希，从 `GRPOTrainer._generate_and_score_completions` 动态提取 `sum_then_normalize` 分支执行；纯标准库 stub 严格执行标准 IEEE-754 float32 算术，不含任何人工误差注入。原始输出见 [`evidence/witness-output.txt`](evidence/witness-output.txt)。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `8bb71b465716cf1224c44aafe95975ebdce638489fe318aa397ba3fe88758ef6`、`b27018bafb5ee7f5cdc3928624f32d7c673ccc41917d782eb5cf1e101f8db234`、`118f405af8ef34dcfdb8aa3adddccdc197e1a9194c1e4a41c61cbcf275dd4af7`。变更范围覆盖 README 与现有 10 份附件；本人核对、公开同意与利益关系未代签。
+[`evidence/witness.py`](evidence/witness.py) 仅用 Python 标准库 `urllib.request`、`hashlib`、`struct`、`ast` 在线拉取两份固定 commit 并校验哈希，从 `GRPOTrainer._generate_and_score_completions` 动态提取 `sum_then_normalize` 分支执行；纯标准库 stub 严格执行标准 IEEE-754 float32 算术，不含任何人工误差注入。原始输出见 [`evidence/witness-output.txt`](evidence/witness-output.txt)。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `9dc4a90a96127992e4100de17b6a57b25dfe295b69160a58de1c3c5e58767049`、`777af11c78076df23515a9ddc6f6cef66925daaceb885efa18f317a5d52cc301`、`f8fea7efef43db3f8d6f1ece6e6eb083bac2ceba0dae939bb9d3bc878d7f6c73`。变更范围覆盖 README 与现有 10 份附件；本人核对、公开同意与利益关系未代签。
 
 ### 上游更正、查重与互动卡预览
 
@@ -65,4 +65,16 @@ TRL 顺序归约下常量奖励可出现非零优势
 
 ### AI 参与与利益关系
 
-本稿由 OpenAI Codex（GPT-6.3 Astra）协助检索、固定版本核验、纯 IEEE-754 AST witness 编写与互动卡实测，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创结构化数据按 CC BY 4.0 提供；TRL 代码沿用 Apache-2.0。无相关利益冲突。本人核对、公开同意与签名未代签，待操作者实际确认。
+本稿由 OpenAI Codex（GPT-6.3 Astra）协助检索、固定版本核验、纯 IEEE-754 AST witness 编写与互动卡实测，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创结构化数据按 CC BY 4.0 提供；TRL 代码沿用 Apache-2.0；末尾摘抄只保留固定提交的短代码片段，保留其原许可与上下文。无相关利益冲突。本人核对、公开同意与签名未代签，待操作者实际确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/huggingface/trl/blob/d6239edfb39a823e5a7d9ed98fc50dc015e64dcf/trl/trainer/grpo_trainer.py#L3126-L3128
+定位 d6239edf，grpo_trainer.py 第 3126–3128 行
+批注 该路径先减组均值，再在启用缩放时用 `std_rewards + 1e-4` 做分母；顺序归约的均值误差可能被放大。
+~~~
+advantages = rewards - mean_grouped_rewards
+if self.scale_rewards != "none":
+    advantages = advantages / (⟦std_rewards + 1e-4⟧)
+~~~

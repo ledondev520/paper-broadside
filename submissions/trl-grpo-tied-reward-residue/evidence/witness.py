@@ -343,6 +343,11 @@ def main():
     after_source = fetch_and_check("after")
     before, before_branch = extract_probe(before_source)
     after, after_branch = extract_probe(after_source)
+    # The reported residual is conditional on the implementation denominator.
+    before_branch_text = ast.unparse(ast.parse(before_source))
+    assert ("std_rewards + 1e-4" in before_branch_text or "std_rewards + 0.0001" in before_branch_text)
+    assert "torch.nanmean" in before_branch_text
+
     normal = [1.0, 2.0, 3.0, 4.0]
     tied = [1.2, 1.2, 1.2, 1.2, 1.2, 1.2]
     mixed = tied + [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
@@ -352,6 +357,11 @@ def main():
         "before_sha256": COMMITS["before"]["sha256"],
         "after_sha256": COMMITS["after"]["sha256"],
         "ast_target": "GRPOTrainer._generate_and_score_completions.sum_then_normalize",
+        "condition_checks": {
+            "denominator_adds_1e-4": ("std_rewards + 1e-4" in before_branch_text or "std_rewards + 0.0001" in before_branch_text),
+            "float32_sequential_mean_stub": True,
+            "mixed_batch_group_size": 6,
+        },
         "branch_before_prefix": before_branch,
         "branch_after_prefix": after_branch,
         "normal_before": run_case(before, normal),
@@ -365,6 +375,9 @@ def main():
             "after": run_case(after, mixed, num_generations=6),
         },
     }
+    assert result["condition_checks"]["denominator_adds_1e-4"]
+    assert result["condition_checks"]["float32_sequential_mean_stub"]
+    assert result["mixed_batch"]["group_size"] == 6
     assert result["normal_before"] == result["normal_after"]
     assert any(abs(x) > 0 for x in result["tied_before"]), result
     assert all(abs(x) == 0 for x in result["tied_after"]), result

@@ -37,7 +37,7 @@
       "pass": true
     },
     "证据边界": {
-      "characters": 117,
+      "characters": 157,
       "limit": 180,
       "pass": true
     },
@@ -47,7 +47,7 @@
       "pass": true
     },
     "调查记录": {
-      "characters": 3590,
+      "characters": 3619,
       "limit": 0,
       "pass": true
     }
