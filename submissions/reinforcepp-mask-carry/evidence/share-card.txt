@@ -1,7 +1,13 @@
-REINFORCE++ 在工具观察段前丢失回报
-REINFORCE++ 用每个 token 后续的回报更新语言模型。多轮工具调用会在助手 token 之间插入观察 token，并把这些位置的 response_mask 置零。旧版 verl 把任意零 mask 当成回合结束，最终奖励传不到观察段前的动作，早期 token 的优势被压成零。标准库 AST 见证在最小六格输入上实测复现，官方修复提交恢复了这些回报。影响范围是含内部观察段的多轮训练，纯单轮序列不触发。
-原说法 · 论文 v9 第 3 页式 (4) 将 token 的优势写成从当前位置累加到序列末端的回报与 KL 项，第 4 页 Algorithm 1 的等价说明取 γ=1。实现同文件的 GAE 测试把内部 response_mask=0 当作观察段并跨段携带状态。
-动手核对 · 设 `token_level_rewards=[0,0,0,0,0,1]`、`response_mask=[1,1,0,0,1,1]`、`gamma=1`，零位视作工具观察。`PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <旧提交文件>` 执行，读 mask=1 返回，与删去观察后的 `[1,1,1,1]` 对照。
-核对结果 · 旧提交实测返回为 `[0,0,0,1,1,1]`，有效动作前两项变成零；按跳过观察位置的递推应为 `[1,1,0,0,1,1]`。同一见证在修复提交上七组正常、折扣、尾部填充、空序列和异常输入均通过，旧提交只有两个观察段用例不符。
-证据边界 · 若训练路径只在序列末尾置零，旧循环不会丢失前置回报。这里的触发条件由官方 GAE 多轮测试明确给出，且修复提交专门携带 `running_return` 通过观察段。见证使用纯标准库替代 Tensor 运算桩，验证的是上游函数控制流和数值递推，未声称重跑完整 GPU 训练或量化最终分数。
+verl 旧版 REINFORCE++ 让最后的奖励传不到工具观察段之前
+语言模型调用工具时，工具返回的内容会夹在两段回答之间。假设只在最后一步给 1 分，旧版 verl 倒推回报时会在工具内容处清零，前两个动作就都拿不到这 1 分。修复版跳过工具内容并保留累计值。这里比较的是白化前回报。
+原说法 · 论文 v9 第 3 页式 (4) 将 token 的优势写成从当前位置累加到序列末端的回报与 KL 项，第 4 页 Algorithm 1 的等价说明取 γ=1。同仓库的多轮 GAE 测试把内部 response_mask=0 当作观察段并跨段携带状态。
+动手核对 · 把奖励设为 [0,0,0,0,0,1]，掩码为 [1,1,0,0,1,1]，折扣 γ=1。倒序累加，旧版先写回报，遇到零再清空累计值。另试跳过零位并保留累计值。只取从零编号的有效位置 0、1、4、5。
+核对结果 · 白化前 returns 六项依次为旧版 [0,0,0,1,1,1]、修复版 [1,1,0,0,1,1]。有效位置 0、1、4、5 上分别为 [0,0,1,1] 和 [1,1,1,1]。位置 3 暂存的 1 不代表参与优化的优势。
+证据边界 · 见证只检查回报递推。实际函数还对白化后的优势乘掩码，观察位不会直接参与优化。见证用恒等替身跳过白化，无法推断最终优势数值、训练表现或空序列在真实白化时的行为。
 来源定位 · 论文 https://arxiv.org/pdf/2501.03262v9 v9 第 3 页式 (4)、第 4 页 Algorithm 1。旧实现 https://github.com/verl-project/verl/blob/2781c1e405fa80871a838bfdf9495b412df19c35/verl/trainer/ppo/core_algos.py#L694-L729，修复实现 https://github.com/verl-project/verl/blob/8a1bf6d5b080173e29834aca55ee8d47549b2ea6/verl/trainer/ppo/core_algos.py#L694-L731。GAE 对照和多轮测试行号见 `evidence/source-metadata.json`。
+原文 · 代码
+            returns[:, t] = running_return
+            # Reset after EOS
+            running_return = ⟦running_return * response_mask[:, t]⟧
+批注　先写入当前位置的回报，再按掩码清零传给前一位置的累计值。第 726–727 行另行白化并屏蔽优势。
+2781c1e4，core_algos.py 第 722–724 行　https://github.com/verl-project/verl/blob/2781c1e405fa80871a838bfdf9495b412df19c35/verl/trainer/ppo/core_algos.py#L722-L724

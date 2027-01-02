@@ -1,34 +1,40 @@
-# REINFORCE++ 多轮观察段会截断早期回报
+# verl 旧版 REINFORCE++ 让最后的奖励传不到工具观察段之前
 
 ## 一句话标题
 
-REINFORCE++ 在工具观察段前丢失回报
+verl 旧版 REINFORCE++ 让最后的奖励传不到工具观察段之前
 
 ## 一分钟读懂
 
-REINFORCE++ 用每个 token 后续的回报更新语言模型。多轮工具调用会在助手 token 之间插入观察 token，并把这些位置的 response_mask 置零。旧版 verl 把任意零 mask 当成回合结束，最终奖励传不到观察段前的动作，早期 token 的优势被压成零。标准库 AST 见证在最小六格输入上实测复现，官方修复提交恢复了这些回报。影响范围是含内部观察段的多轮训练，纯单轮序列不触发。
+语言模型调用工具时，工具返回的内容会夹在两段回答之间。假设只在最后一步给 1 分，旧版 verl 倒推回报时会在工具内容处清零，前两个动作就都拿不到这 1 分。修复版跳过工具内容并保留累计值。这里比较的是白化前回报。
 
 ## 原说法
 
-论文 v9 第 3 页式 (4) 将 token 的优势写成从当前位置累加到序列末端的回报与 KL 项，第 4 页 Algorithm 1 的等价说明取 γ=1。实现同文件的 GAE 测试把内部 response_mask=0 当作观察段并跨段携带状态。
+论文 v9 第 3 页式 (4) 将 token 的优势写成从当前位置累加到序列末端的回报与 KL 项，第 4 页 Algorithm 1 的等价说明取 γ=1。同仓库的多轮 GAE 测试把内部 response_mask=0 当作观察段并跨段携带状态。
 
 ## 动手核对
 
-设 `token_level_rewards=[0,0,0,0,0,1]`、`response_mask=[1,1,0,0,1,1]`、`gamma=1`，零位视作工具观察。`PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <旧提交文件>` 执行，读 mask=1 返回，与删去观察后的 `[1,1,1,1]` 对照。
+把奖励设为 [0,0,0,0,0,1]，掩码为 [1,1,0,0,1,1]，折扣 γ=1。倒序累加，旧版先写回报，遇到零再清空累计值。另试跳过零位并保留累计值。只取从零编号的有效位置 0、1、4、5。
 
 ## 核对结果
 
-旧提交实测返回为 `[0,0,0,1,1,1]`，有效动作前两项变成零；按跳过观察位置的递推应为 `[1,1,0,0,1,1]`。同一见证在修复提交上七组正常、折扣、尾部填充、空序列和异常输入均通过，旧提交只有两个观察段用例不符。
+白化前 returns 六项依次为旧版 [0,0,0,1,1,1]、修复版 [1,1,0,0,1,1]。有效位置 0、1、4、5 上分别为 [0,0,1,1] 和 [1,1,1,1]。位置 3 暂存的 1 不代表参与优化的优势。
 
 ## 证据边界
 
-若训练路径只在序列末尾置零，旧循环不会丢失前置回报。这里的触发条件由官方 GAE 多轮测试明确给出，且修复提交专门携带 `running_return` 通过观察段。见证使用纯标准库替代 Tensor 运算桩，验证的是上游函数控制流和数值递推，未声称重跑完整 GPU 训练或量化最终分数。
+见证只检查回报递推。实际函数还对白化后的优势乘掩码，观察位不会直接参与优化。见证用恒等替身跳过白化，无法推断最终优势数值、训练表现或空序列在真实白化时的行为。
 
 ## 来源定位
 
 论文 https://arxiv.org/pdf/2501.03262v9 v9 第 3 页式 (4)、第 4 页 Algorithm 1。旧实现 https://github.com/verl-project/verl/blob/2781c1e405fa80871a838bfdf9495b412df19c35/verl/trainer/ppo/core_algos.py#L694-L729，修复实现 https://github.com/verl-project/verl/blob/8a1bf6d5b080173e29834aca55ee8d47549b2ea6/verl/trainer/ppo/core_algos.py#L694-L731。GAE 对照和多轮测试行号见 `evidence/source-metadata.json`。
 
 ## 调查记录
+
+### 对照与复跑
+
+旧版第 722 行先写 returns，第 724 行再清空跨观察位的累计值，第 726–727 行对白化得到的优势乘掩码。修复版第 725–726 行分别处理写入和传递。见证只读取第二个返回值，白化使用恒等替身。全零和空序列也只验证该替身下的控制流。
+
+从对应固定提交取得外部文件后，在投稿目录运行 `PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py --upstream core_algos.py`。 修复版另用 `PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py --upstream core_algos_fixed.py --expected-sha256 0ec87b90cba24fa0aa959adff573efb2cc49434d705621cf546be231e56a8932`。
 
 ### 版本与核对
 
@@ -38,7 +44,7 @@ REINFORCE++ 用每个 token 后续的回报更新语言模型。多轮工具调�
 
 `evidence/witness.py` 只导入 Python 标准库。它从 `--upstream` 指向的外部文件用 AST 提取 `compute_reinforce_plus_plus_outcome_advantage`，先校验 SHA-256，再用最小 Tensor 兼容桩执行真实函数体。测试覆盖全有效正常对照、内部观察段、γ=0.5 折扣、尾部填充、全零 mask、空序列和缺失配置异常分支。旧提交结果见 `evidence/witness-old.json`，修复提交结果见 `evidence/witness-fixed.json`，合并摘要见 `evidence/witness-results.json`。
 
-最小反例在 γ=1 下只插入两枚零 mask 观察 token。删去观察后四个动作的返回应为 `[1,1,1,1]`。旧代码在观察前给出零，修复后恢复不变量。官方同文件 GAE 在相同内部观察段上已有跨 mask 携带状态的写法，排除了“零 mask 只代表尾部 padding”的实现解释。
+最小反例在 γ=1 下只插入两枚零 mask 观察 token。删去观察后四个动作的返回应为 `[1,1,1,1]`。旧代码在观察前给出零，修复后恢复不变量。官方同文件 GAE 在相同内部观察段上已有跨 mask 携带状态的写法，说明同一仓库也使用内部观察掩码，未核定各训练入口的实际配置。
 
 ### 查重与附件
 
@@ -53,6 +59,22 @@ REINFORCE++ 用每个 token 后续的回报更新语言模型。多轮工具调�
 - `evidence/word-counts.json`：原创字数核验元数据，CC BY 4.0。
 - `evidence/dedup-proof.txt`：原创查重记录，MITNC-1.0 (No Claude)。
 - `evidence/LICENSE.txt`：分层许可声明，MITNC-1.0 (No Claude)。
-- `evidence/share-card.txt`、`evidence/interactive-card-record.md`：本地 Astro `/contribute/` 三步互动切换与复制证据卡实测记录，MITNC-1.0 (No Claude)。
+- `evidence/share-card.txt`、`evidence/interactive-card-record.md`：复制卡与待测步骤，MITNC-1.0 (No Claude)。
 
-第三方论文与代码不随包复制，只保留固定 HTTPS 链接、版本、行号、页码和 SHA-256。调查由 Codex GPT-6.3 Astra 辅助完成，未使用 Claude；已在本地 Astro `/contribute/` 完成三步互动切换与复制卡复核。
+上游材料沿用原许可。调查由 Codex GPT-6.3 Astra 辅助完成，未使用 Claude。
+
+### 短摘抄许可与卡片核验
+
+上游短摘抄保留原许可与语境，不重新授权。复制卡中的同一摘抄也遵循原许可。正文和附件的原创许可仅适用于原创部分。本版由 Codex 复核，复制卡由仓库函数生成，待主代理浏览器复测。原稿查重和页码记录沿用原核查日期。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/verl-project/verl/blob/2781c1e405fa80871a838bfdf9495b412df19c35/verl/trainer/ppo/core_algos.py#L722-L724
+定位 2781c1e4，core_algos.py 第 722–724 行
+批注 先写入当前位置的回报，再按掩码清零传给前一位置的累计值。第 726–727 行另行白化并屏蔽优势。
+~~~
+            returns[:, t] = running_return
+            # Reset after EOS
+            running_return = ⟦running_return * response_mask[:, t]⟧
+~~~

@@ -20,7 +20,23 @@
           ]
         ],
         "name": "normal_all_valid",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            2,
+            3
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -44,7 +60,23 @@
           ]
         ],
         "name": "internal_observation_span",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            4,
+            5
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -68,7 +100,23 @@
           ]
         ],
         "name": "internal_observation_discounted",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            4,
+            5
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            0.125,
+            0.25,
+            0.5,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -88,7 +136,19 @@
           ]
         ],
         "name": "trailing_padding",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -104,7 +164,13 @@
           ]
         ],
         "name": "all_zero_mask",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          []
+        ],
+        "valid_returns_before_whitening": [
+          []
+        ]
       },
       {
         "expected": [
@@ -114,7 +180,13 @@
           []
         ],
         "name": "empty_sequence",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          []
+        ],
+        "valid_returns_before_whitening": [
+          []
+        ]
       },
       {
         "expected_error": "AssertionError",
@@ -125,6 +197,8 @@
     "error_count": 0,
     "label": "fixed-8a1bf6d5",
     "mismatch_count": 0,
+    "quantity": "raw returns before whitening, no advantage values measured",
+    "target": "compute_reinforce_plus_plus_outcome_advantage",
     "upstream_sha256": "0ec87b90cba24fa0aa959adff573efb2cc49434d705621cf546be231e56a8932"
   },
   "old": {
@@ -147,7 +221,23 @@
           ]
         ],
         "name": "normal_all_valid",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            2,
+            3
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -171,7 +261,23 @@
           ]
         ],
         "name": "internal_observation_span",
-        "status": "mismatch"
+        "status": "mismatch",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            4,
+            5
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -195,7 +301,23 @@
           ]
         ],
         "name": "internal_observation_discounted",
-        "status": "mismatch"
+        "status": "mismatch",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1,
+            4,
+            5
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            0.0,
+            0.0,
+            0.5,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -215,7 +337,19 @@
           ]
         ],
         "name": "trailing_padding",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          [
+            0,
+            1
+          ]
+        ],
+        "valid_returns_before_whitening": [
+          [
+            1.0,
+            1.0
+          ]
+        ]
       },
       {
         "expected": [
@@ -231,7 +365,13 @@
           ]
         ],
         "name": "all_zero_mask",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          []
+        ],
+        "valid_returns_before_whitening": [
+          []
+        ]
       },
       {
         "expected": [
@@ -241,7 +381,13 @@
           []
         ],
         "name": "empty_sequence",
-        "status": "pass"
+        "status": "pass",
+        "valid_positions_zero_based": [
+          []
+        ],
+        "valid_returns_before_whitening": [
+          []
+        ]
       },
       {
         "expected_error": "AssertionError",
@@ -252,6 +398,8 @@
     "error_count": 0,
     "label": "old-2781c1e4",
     "mismatch_count": 2,
+    "quantity": "raw returns before whitening, no advantage values measured",
+    "target": "compute_reinforce_plus_plus_outcome_advantage",
     "upstream_sha256": "e5576259f2873db1ef61b04bb6f48ed1639e8d62d68d5742788ca107ed952723"
   },
   "target": "compute_reinforce_plus_plus_outcome_advantage"

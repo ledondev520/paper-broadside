@@ -184,8 +184,12 @@ def _run_case(fn, name, rewards, mask, gamma, expected=None):
         _, returns = fn(Tensor(rewards), Tensor(mask), config=type("Config", (), {"gamma": gamma})())
         got = returns.tolist()
         expected_value = _expected_returns(rewards, mask, gamma) if expected is None else expected
+        positions = [[j for j, valid in enumerate(row) if valid] for row in mask]
+        valid_returns = [[row[j] for j in indices] for row, indices in zip(got, positions)]
         return {
             "name": name,
+            "valid_positions_zero_based": positions,
+            "valid_returns_before_whitening": valid_returns,
             "status": "pass" if got == expected_value else "mismatch",
             "got": got,
             "expected": expected_value,
@@ -198,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream", required=True)
     parser.add_argument("--expected-sha256", default=OLD_SHA256)
-    parser.add_argument("--label", default="upstream")
+    parser.add_argument("--label")
     args = parser.parse_args()
     fn, actual = _load_upstream(args.upstream, args.expected_sha256)
 
@@ -220,8 +224,15 @@ def main():
         error_case = {"name": "missing_config", "status": "mismatch", "expected_error": "AssertionError", "got": "no error"}
     cases.append(error_case)
 
+    old = actual == OLD_SHA256
+    assert old or actual == FIXED_SHA256
+    assert [c["name"] for c in cases if c["status"] != "pass"] == (
+        ["internal_observation_span", "internal_observation_discounted"] if old else [])
+    assert cases[1]["valid_positions_zero_based"] == [[0, 1, 4, 5]]
+    assert cases[1]["valid_returns_before_whitening"] == ([[0, 0, 1, 1]] if old else [[1, 1, 1, 1]])
     result = {
-        "label": args.label,
+        "quantity": "raw returns before whitening, no advantage values measured",
+        "label": args.label or ("old-2781c1e4" if old else "fixed-8a1bf6d5"),
         "upstream_sha256": actual,
         "target": "compute_reinforce_plus_plus_outcome_advantage",
         "cases": cases,
