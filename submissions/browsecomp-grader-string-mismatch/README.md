@@ -47,3 +47,13 @@ https://arxiv.org/abs/2504.12516v1 arXiv v1，PDF 第 6 页表 3、第 11 页附
 
 ### 许可与披露
 原创代码与文档采用 `MITNC-1.0 (No Claude)`。原创 JSON 元数据采用 `CC BY 4.0`。第三方材料仅保留固定 HTTPS 链接、版本或提交和 SHA-256。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/openai/simple-evals/blob/652c89d0ca9df547706735883097e9537d40dc47/browsecomp_eval.py#L93
+定位 652c89d0，browsecomp_eval.py 第 93 行
+批注 匹配成功时取出完整的 correct: yes 等标签。第 108–109 行比较的是单独的 yes 或 no。
+~~~
+return ⟦match.group(0)⟧ if match else "no"  # Default to "no" if no match
+~~~
