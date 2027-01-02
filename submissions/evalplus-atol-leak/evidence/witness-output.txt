@@ -9,5 +9,9 @@ SINGLE_INT_CONTROL {'details': [False], 'stat': 0, 'progress': 1}
 FLOAT_FIRST_ORDER {'details': [True, True], 'stat': 0, 'progress': 2}
 INT_FIRST_ORDER {'details': [False, True], 'stat': 0, 'progress': 2}
 FLOAT_FIRST_FAST_CHECK {'details': [True, True], 'stat': 0, 'progress': 2}
-INT_FIRST_FAST_CHECK {'details': [False, False], 'stat': 1, 'progress': 1}
-INTERPRETATION identical pure function f(x) and identical (input, expected) pairs yield PASS in float-first order and FAIL in int-first order
+INT_FIRST_FAST_CHECK {'details': [False], 'stat': 1, 'progress': 1}
+BOUNDARY 100 fast_check False float_first {'details': [True, True], 'stat': 0, 'progress': 2} integer_first {'details': [False, True], 'stat': 0, 'progress': 2}
+BOUNDARY 100 fast_check True float_first {'details': [True, True], 'stat': 0, 'progress': 2} integer_first {'details': [False], 'stat': 1, 'progress': 1}
+BOUNDARY 101 fast_check False float_first {'details': [True, False], 'stat': 0, 'progress': 2} integer_first {'details': [False, True], 'stat': 0, 'progress': 2}
+BOUNDARY 101 fast_check True float_first {'details': [True, False], 'stat': 1, 'progress': 2} integer_first {'details': [False], 'stat': 1, 'progress': 1}
+Only executed inputs are listed. With fast_check off, stat=0 means completion, not all passed.

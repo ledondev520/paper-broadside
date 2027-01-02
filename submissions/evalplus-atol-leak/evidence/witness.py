@@ -97,13 +97,13 @@ def load_upstream_functions(source_text):
     return globals_dict["unsafe_execute"], {n.name: n.lineno for n in nodes}
 
 
-def run_case(unsafe_execute, pairs, fast_check=False):
+def run_case(unsafe_execute, pairs, fast_check=False, error=50):
     inputs = [pair[0] for pair in pairs]
     expected = [pair[1] for pair in pairs]
     details = [False] * len(pairs)
     stat = Cell(3)
     progress = Cell(0)
-    code = "def f(x):\n    return 0.5 if x == 0 else 1000000050\n"
+    code = f"def f(x):\n    return 0.5 if x == 0 else {1_000_000_000 + error}\n"
     unsafe_execute(
         "generic",
         "f",
@@ -117,7 +117,7 @@ def run_case(unsafe_execute, pairs, fast_check=False):
         details,
         progress,
     )
-    return {"details": details, "stat": stat.value, "progress": progress.value}
+    return {"details": details[:progress.value], "stat": stat.value, "progress": progress.value}
 
 
 def main():
@@ -150,7 +150,7 @@ def main():
     assert float_first["details"] == [True, True] and float_first["stat"] == 0
     assert int_first["details"] == [False, True]
     assert float_first_fast["details"] == [True, True] and float_first_fast["stat"] == 0
-    assert int_first_fast["details"] == [False, False] and int_first_fast["stat"] == 1
+    assert int_first_fast["details"] == [False] and int_first_fast["stat"] == 1
 
     print("HTTP_STATUS", status)
     print("SOURCE_SHA256", digest)
@@ -164,7 +164,16 @@ def main():
     print("INT_FIRST_ORDER", int_first)
     print("FLOAT_FIRST_FAST_CHECK", float_first_fast)
     print("INT_FIRST_FAST_CHECK", int_first_fast)
-    print("INTERPRETATION", "identical pure function f(x) and identical (input, expected) pairs yield PASS in float-first order and FAIL in int-first order")
+    for error in (100, 101):
+        for fast in (False, True):
+            first = run_case(unsafe_execute, [pair_float, pair_int], fast, error)
+            reverse = run_case(unsafe_execute, [pair_int, pair_float], fast, error)
+            assert first["details"] == [True, error == 100]
+            assert reverse["details"] == ([False] if fast else [False, True])
+            assert first["stat"] == int(fast and error == 101)
+            assert reverse["stat"] == int(fast)
+            print("BOUNDARY", error, "fast_check", fast, "float_first", first, "integer_first", reverse)
+    print("Only executed inputs are listed. With fast_check off, stat=0 means completion, not all passed.")
 
 
 if __name__ == "__main__":
