@@ -127,7 +127,6 @@ def load_gen():
     fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "gen")
     loops = [node for node in ast.walk(fn) if isinstance(node, ast.For)]
     loop = next(node for node in loops if ast.unparse(node.iter) == "range(len(outputs))")
-    loop_text = ast.unparse(loop.iter)
     module = ast.Module(body=[fn], type_ignores=[])
     namespace = {
         "json": json,
@@ -151,10 +150,12 @@ def run_case(gen, count, field_count):
         error = None
         try:
             gen(str(input_path), str(output_path))
-        except Exception as exc:
+        except IndexError as exc:
             error = type(exc).__name__
         written = output_path.read_text(encoding="utf-8").splitlines()
-    return {"written": len(written), "error": error}
+    ids = [json.loads(line)["id"] for line in written]
+    per_batch = [sum(i <= key < i + 8 for key in ids) for i in range(0, count, 8)]
+    return {"written": len(written), "written_ids": ids, "written_per_batch": per_batch, "error": error}
 
 
 def main():
@@ -164,11 +165,14 @@ def main():
         "fields_2": {str(n): run_case(gen, n, 2) for n in (2, 8, 9, 16)},
     }
     for field_count in (1, 2):
-        for n in (8, 16):
-            if results[f"fields_{field_count}"][str(n)]["written"] >= n:
-                raise AssertionError(f"truncation did not trigger: {results}")
-    if results["fields_2"]["9"]["error"] is None:
-        raise AssertionError(f"short final batch did not fail: {results}")
+        for size, case in results[f"fields_{field_count}"].items():
+            n = int(size)
+            expected = [i + j for i in range(0, n, 8) if i + field_count <= n
+                        for j in range(field_count)]
+            assert case["written_ids"] == expected
+            assert case["error"] == ("IndexError" if 0 < n % 8 < field_count else None)
+    tail = results["fields_2"]["9"]
+    assert tail["written"] == 2 and tail["written_per_batch"] == [2, 0]
     print(json.dumps({
         "source_url": SOURCE_URL,
         "source_sha256": digest,
