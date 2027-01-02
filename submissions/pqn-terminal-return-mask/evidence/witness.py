@@ -41,7 +41,7 @@ def load_source(label: str, local_path: str) -> tuple[str, str]:
     return raw.decode("utf-8"), digest
 
 
-def locate_assignment(source_text: str, filename: str) -> tuple[ast.expr, int]:
+def locate_assignment(source_text: str, filename: str, last: bool) -> tuple[ast.expr, int]:
     tree = ast.parse(source_text, filename=filename)
     candidates: list[tuple[ast.expr, int]] = []
     for node in ast.walk(tree):
@@ -56,22 +56,24 @@ def locate_assignment(source_text: str, filename: str) -> tuple[ast.expr, int]:
             continue
         names = {item.id for item in ast.walk(node.value) if isinstance(item, ast.Name)}
         attrs = {item.attr for item in ast.walk(node.value) if isinstance(item, ast.Attribute)}
-        if "returns" in names and "q_lambda" in attrs and "nextnonterminal" in names:
+        required = {"nextnonterminal", "rewards", "next_value"}
+        recursive = "returns" in names and "q_lambda" in attrs
+        if required <= names and recursive != last:
             candidates.append((node.value, node.lineno))
     if len(candidates) != 1:
         raise AssertionError(f"expected one Q(lambda) assignment, found {len(candidates)}")
     return candidates[0]
 
 
-def evaluate(source_text: str, filename: str, nextnonterminal: float) -> tuple[int, float]:
-    rhs, line = locate_assignment(source_text, filename)
+def evaluate(source_text: str, filename: str, nextnonterminal: float, last: bool = False) -> tuple[int, float]:
+    rhs, line = locate_assignment(source_text, filename, last)
     expression = ast.Expression(body=rhs)
     ast.fix_missing_locations(expression)
     args = SimpleNamespace(gamma=0.9, q_lambda=0.8)
     values = {
         "args": args,
-        "rewards": [10.0, 0.0],
-        "returns": [0.0, 99.0],
+        "rewards": [10.0] if last else [10.0, 0.0],
+        "returns": [0.0] if last else [0.0, 99.0],
         "t": 0,
         "next_value": 5.0,
         "nextnonterminal": nextnonterminal,
@@ -91,16 +93,25 @@ def main() -> None:
         src, digest = load_source(label, local_map[label])
         line_terminal, terminal = evaluate(src, f"{label}_pqn.py", 0.0)
         line_live, live = evaluate(src, f"{label}_pqn.py", 1.0)
+        last_line, last_terminal = evaluate(src, f"{label}_pqn.py", 0.0, last=True)
+        _, last_live = evaluate(src, f"{label}_pqn.py", 1.0, last=True)
+        assert line_terminal == line_live == 215 and last_line == 211
+        assert (last_terminal, last_live) == (10., 14.5)
+        assert abs(terminal - (81.28 if label == "buggy" else 10.)) < 1e-10
+        assert abs(live - 82.18) < 1e-10
         cases[label] = {
+            "last_step": {"line": last_line, "terminal": last_terminal, "live": last_live,
+                          "terminal_residual": last_terminal - 10.},
+            "internal_terminal_residual": terminal - 10.,
             "sha256": digest,
-            "assignment_line": line_terminal,
-            "terminal_boundary_result": terminal,
-            "live_boundary_result": live,
+            "internal_assignment_line": line_terminal,
+            "internal_terminal_result": terminal,
+            "internal_live_result": live,
         }
 
-    assert cases["buggy"]["terminal_boundary_result"] != 10.0
-    assert cases["fixed"]["terminal_boundary_result"] == 10.0
-    assert cases["buggy"]["live_boundary_result"] == cases["fixed"]["live_boundary_result"]
+    assert cases["buggy"]["internal_terminal_result"] != 10.0
+    assert cases["fixed"]["internal_terminal_result"] == 10.0
+    assert cases["buggy"]["internal_live_result"] == cases["fixed"]["internal_live_result"]
     print(json.dumps({"cases": cases, "assertions": "passed"}, sort_keys=True))
 
 

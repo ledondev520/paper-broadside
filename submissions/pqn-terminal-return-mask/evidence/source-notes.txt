@@ -1,4 +1,4 @@
-固定原件与定位（正文只保留原创摘要，不复制源码或 PDF 文本）
+固定原件与定位（上游短摘抄见正文末尾）
 
 论文原件
 - 标题：Simplifying Deep Temporal Difference Learning
@@ -22,5 +22,5 @@
 - PR 已合并，合并时间 2025-02-19，修复把终止掩码从仅作用于 bootstrap value 改为作用于整个 λ-return 递推项。
 
 见证方法
-- evidence/witness.py 只使用 Python 标准库 ast、compile、eval、hashlib、json、pathlib。
-- 它从两个固定版本源码 AST 中定位唯一的 Q(lambda) 赋值并直接执行表达式，终止边界输入为 reward=10、gamma=0.9、lambda=0.8、旧回报=99、next value=5。
+- evidence/witness.py 只使用 Python 标准库与内置函数。
+- 它从两个固定版本源码 AST 中分别定位第 211 行末步和第 215 行片段内部的赋值并执行。末步终止两版均得 10，未终止均得 14.5。片段内部输入为 reward=10、gamma=0.9、lambda=0.8、旧回报=99、next value=5。
