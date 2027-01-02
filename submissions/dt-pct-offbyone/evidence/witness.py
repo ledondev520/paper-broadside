@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """AST witness for the fixed Decision Transformer %BC boundary.
 
-Only Python's standard library is used.  The loop node is extracted from the
-hash-pinned upstream source and executed with small list inputs.  No upstream
-source text is copied into this package.
+Only Python's standard library is used.  Initialization and the loop are extracted from the
+hash-pinned upstream source and executed with small list inputs.  No complete upstream
+file is stored.
 """
 import ast
 import hashlib
@@ -12,7 +12,7 @@ import urllib.request
 
 
 BUG_COMMIT = "f04280e3668a992c41b38bdfb6b6181d61b4dc52"
-FIX_COMMIT = "e2d82e68f330c00c763507b3b01d774740bee53f"
+FIX_COMMIT = "e2d82e68f330c00f763507b3b01d774740bee53f"
 SOURCE_PATH = "gym/experiment.py"
 BUG_URL = (
     "https://raw.githubusercontent.com/kzl/decision-transformer/"
@@ -20,9 +20,7 @@ BUG_URL = (
     + "/"
     + SOURCE_PATH
 )
-# GitHub's current master ref is exactly FIX_COMMIT, while the raw endpoint
-# does not serve this orphaned historical SHA directly.
-FIX_URL = "https://raw.githubusercontent.com/kzl/decision-transformer/master/" + SOURCE_PATH
+FIX_URL = f"https://raw.githubusercontent.com/kzl/decision-transformer/{FIX_COMMIT}/{SOURCE_PATH}"
 EXPECTED = {
     BUG_COMMIT: "494b9b792262beef683763771cc1644d06d2240cadc7c4c4060a19b92385a5c0",
     FIX_COMMIT: "6cfb1c220e9ae6f1f8a720ee5b6de4db2e93de5170ee35163adbb28af4782227",
@@ -54,17 +52,15 @@ def loop_node(raw):
 
 def execute_loop(raw):
     loop = loop_node(raw)
-    # Keep the upstream While node and its body.  The surrounding assignments
-    # are the same three statements immediately before it in experiment.py.
-    prefix = ast.parse(
-        """
-def choose(traj_lens, sorted_inds, num_timesteps):
-    num_trajectories = 1
-    timesteps = traj_lens[sorted_inds[-1]]
-    ind = len(traj_lens) - 2
-"""
+    tree = ast.parse(raw, filename=SOURCE_PATH)
+    initial = sorted(
+        (n for n in ast.walk(tree) if isinstance(n, ast.Assign) and 106 <= n.lineno <= 108),
+        key=lambda n: n.lineno,
     )
+    assert [n.lineno for n in initial] == [106, 107, 108]
+    prefix = ast.parse("def choose(traj_lens, sorted_inds, num_timesteps): trajectories = traj_lens")
     fn = prefix.body[0]
+    fn.body.extend(initial)
     fn.body.append(loop)
     fn.body.append(ast.parse("return num_trajectories, timesteps, ind").body[0])
     ast.fix_missing_locations(prefix)
@@ -87,7 +83,12 @@ def main():
     boundary = {"traj_lens": [2, 3, 7], "sorted_inds": [2, 1, 0], "target": 5}
     control = {"traj_lens": [2, 3, 7], "sorted_inds": [2, 1, 0], "target": 6}
     full_budget = {"traj_lens": [2, 3, 7], "sorted_inds": [2, 1, 0], "target": 12}
+    oversized = dict(boundary, target=1)
     result = {
+        "initialization_lines": [106, 107, 108],
+        "first_over_budget_input": oversized,
+        "first_over_budget_bug_output": bug_choose(oversized["traj_lens"], oversized["sorted_inds"], 1),
+        "first_over_budget_fixed_output": fix_choose(oversized["traj_lens"], oversized["sorted_inds"], 1),
         "bug_commit": BUG_COMMIT,
         "fixed_commit": FIX_COMMIT,
         "bug_sha256": hashlib.sha256(bug_raw).hexdigest(),
@@ -118,6 +119,7 @@ def main():
             full_budget["traj_lens"], full_budget["sorted_inds"], full_budget["target"]
         ),
     }
+    assert result["first_over_budget_bug_output"] == result["first_over_budget_fixed_output"] == (1, 2, 1)
     assert result["bug_comparator"] == "Lt"
     assert result["fixed_comparator"] == "LtE"
     assert result["boundary_bug_output"] == (1, 2, 1)

@@ -10,11 +10,13 @@ Decision Transformer · Wave20-AY 固定原件记录
 上游源码
 - 仓库: https://github.com/kzl/decision-transformer
 - 缺陷提交: f04280e3668a992c41b38bdfb6b6181d61b4dc52
-- 缺陷文件: gym/experiment.py，第 109–113 行；同文件第 289 行将 pct_traj 默认设为 1.0
+- 缺陷文件: gym/experiment.py，第 106–113 行；同文件第 289 行将 pct_traj 默认设为 1.0
 - 缺陷文件 SHA-256: 494b9b792262beef683763771cc1644d06d2240cadc7c4c4060a19b92385a5c0
-- 修复版本: 当前 master HEAD e2d82e68f330c00c763507b3b01d774740bee53f
-- 修复文件: gym/experiment.py，第 109–113 行
+- 修复版本: 固定提交 e2d82e68f330c00f763507b3b01d774740bee53f
+- 修复文件: gym/experiment.py，第 106–113 行
 - 修复文件 SHA-256: 6cfb1c220e9ae6f1f8a720ee5b6de4db2e93de5170ee35163adbb28af4782227
 - 修复提交信息: off-by-one bug in % hyperparameter
 
 仅保存上述链接、定位和哈希，未复制上游源码或论文页面文本。
+
+修复版固定链接 https://raw.githubusercontent.com/kzl/decision-transformer/e2d82e68f330c00f763507b3b01d774740bee53f/gym/experiment.py
