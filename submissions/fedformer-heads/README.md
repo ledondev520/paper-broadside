@@ -1,6 +1,3 @@
-Created At: 2026-12-31T16:48:05+08:00
-Completed At: 2026-12-31T16:48:11+08:00
-Showing lines 1-63 of 63
 # 新主张 · FEDformer（ICML 2022）
 
 ## 一句话标题
@@ -49,6 +46,8 @@ FEDformer 用频域运算预测长时序。论文式（4）把每个频率的核
 
 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成检索、源码核对、独立复验与互动卡实测，未调用 Claude。拟公开的原创代码与文档按 MITNC-1.0，原创数据按 CC BY 4.0。
 
+上游代码摘抄仅保留固定提交中三行原文并置于其原有 MIT 许可语境，链接与批注用于核对，不重新授权上游代码。
+
 ### 附件清单
 
 - [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt) 四路查重的精简记录，可公开。
@@ -65,3 +64,15 @@ OpenAI Codex（GPT-6.3 Astra）与操作者协作完成检索、源码核对、�
 - [`evidence/validate_readme.py`](evidence/validate_readme.py) 七段字数、标题和敏感字段硬校脚本，可公开。
 - [`evidence/share-card.txt`](evidence/share-card.txt) Astro `/contribute/` 互动卡导出的完整分享文本，可公开。
 - [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) `/contribute/` 页面三步切换与复制文本实测记录，可公开。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/MAZiqing/FEDformer/blob/c0f6b972def125691434d62be1ecadf710ae921a/layers/FourierCorrelation.py#L40-L42
+定位 c0f6b972，FourierCorrelation.py 第 40–42 行
+批注 FourierBlock 的权重张量首维固定为 8，入口传入其他头数时会与 H 维分组不匹配。
+~~~
+        self.scale = (1 / (in_channels * out_channels))
+        self.weights1 = nn.Parameter(
+            self.scale * torch.rand(⟦8, in_channels // 8⟧, out_channels // 8, len(self.index), dtype=torch.cfloat))
+~~~
