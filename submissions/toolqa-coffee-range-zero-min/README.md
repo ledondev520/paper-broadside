@@ -1,6 +1,3 @@
-Created At: 2026-12-31T16:49:48+08:00
-Completed At: 2026-12-31T16:49:54+08:00
-Showing lines 1-35 of 35
 # 新主张 · ToolQA（arXiv:2306.13304v1）
 
 ## 一句话标题
@@ -39,6 +36,8 @@ https://arxiv.org/pdf/2306.13304v1 arXiv v1，PDF 第 2、4、5、6 页。 https
 
 互动卡预览与许可：本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，导出的完整分享文本与实测记录见 `evidence/share-card.txt` 与 `evidence/interactive-card-record.md`。官方代码仓库标注 Apache-2.0，本稿只提交原创核查文字、标准库 witness 和输出，不复制论文 PDF、notebook 源文件或原始数据。OpenAI Codex（GPT-6.3 Astra）与操作者协作完成资料定位、脚本编写、独立复核与互动卡实测，未调用 Claude。MITNC-1.0 / CC BY 4.0 仅按目标仓库投稿约定声明，第三方材料仍以其原许可为准。
 
+上游 notebook 摘抄仅保留固定提交中五行原始 JSON 并置于其 Apache-2.0 许可语境，链接与批注用于核对，不重新授权 notebook 或数据。
+
 附件清单：
 - `evidence/dedup-proof.txt`：四路查重的精简结果，可公开。
 - `evidence/witness.py`：固定 commit 拉取、哈希校验、AST 提取和标准库复算脚本，可公开。
@@ -46,3 +45,17 @@ https://arxiv.org/pdf/2306.13304v1 arXiv v1，PDF 第 2、4、5、6 页。 https
 - `evidence/paper-code-notes.txt`：PDF 页码、哈希、代码位置、Issue 元数据和许可记录，可公开。
 - `evidence/share-card.txt`：Astro `/contribute/` 互动卡导出的完整分享文本，可公开。
 - `evidence/interactive-card-record.md`：`/contribute/` 页面三步切换与复制文本实测记录，可公开。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/night-chen/ToolQA/blob/acf55534d6dcd81df84df7b5d01ebdd14508367a/dataset_generation/hard_questions/hard_coffee.ipynb#L327-L331
+定位 acf55534，hard_coffee.ipynb 原始 JSON 第 327–331 行（cells[11] 的 source[11–15]）
+批注 第 12 个代码单元先把最低价设为 0，再只在更小值出现时更新，正数 Low 区间因此保留错误下界。
+~~~
+    "        lowest_price = ⟦0⟧\n",
+    "        highest_price = 0\n",
+    "        for row_id in range(len(sub_data)):\n",
+    "            if sub_data.iloc[row_id][\"Low\"] < lowest_price:\n",
+    "                lowest_price = sub_data.iloc[row_id][\"Low\"]\n"
+~~~
