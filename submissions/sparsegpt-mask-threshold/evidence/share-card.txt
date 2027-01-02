@@ -5,3 +5,8 @@ SparseGPT 非结构化阈值会多剪一个权重
 核对结果 · 纯标准库张量替身（未运行真实 PyTorch）实测：`[1,2,3,4]` 在 0%、50%、75% 得 1、3、4 个零，50% 损失 7，100% 越界；`[4,1,2,3]` 50% 得掩码 `[False,True,True,True]`、输出 `[4,0,0,0]`、损失 7。2:4 正好 2 个零。
 证据边界 · 本复算基于纯标准库张量替身，未运行真实 PyTorch、完整模型或重测表 1 成绩；0% 仅测直接调用边界（`opt.py` 与 `bloom.py` 默认跳过）。这证明小输入路径无法保证目标稀疏率，不能据此推断论文 perplexity 或排名必然改变。
 来源定位 · 论文 https://arxiv.org/pdf/2301.00774v2 第 5 页式（7）、第 6 页 §3.2/Algorithm 1。固定代码 https://github.com/IST-DASLab/SparseGPT/blob/54c84435482f68967d796a894bb4e11d1f2c21f2/sparsegpt.py 第 66–68、92–98、100、106–108 行；`opt.py` 第 302–304 行、`bloom.py` 第 268–270 行在 0% 且 `prunen=0` 时跳过。README 第 30–34 行及哈希见 evidence/sources.json。
+原文 · 代码
+thresh = torch.sort(tmp.flatten())[0][int(tmp.numel() * sparsity)]
+mask1 = ⟦tmp <= thresh⟧
+批注　四个互异分数按 50% 取下标 2，即第 3 小。等于阈值的也入选，限这里的非结构化分支。
+54c84435，sparsegpt.py 第 97–98 行　https://github.com/IST-DASLab/SparseGPT/blob/54c84435482f68967d796a894bb4e11d1f2c21f2/sparsegpt.py#L97-L98

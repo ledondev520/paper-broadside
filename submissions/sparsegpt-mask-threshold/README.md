@@ -76,3 +76,14 @@ SparseGPT 非结构化阈值会多剪一个权重
 - [evidence/LICENSE.txt](evidence/LICENSE.txt)：原创代码/文档、原创数据/结构化元数据和第三方材料的许可拆分。MITNC-1.0 (No Claude)。
 - [evidence/share-card.txt](evidence/share-card.txt)：本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。MITNC-1.0 (No Claude)。
 - [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：本地 Astro `/contribute/` 三步互动与复制实测记录。MITNC-1.0 (No Claude)。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/IST-DASLab/SparseGPT/blob/54c84435482f68967d796a894bb4e11d1f2c21f2/sparsegpt.py#L97-L98
+定位 54c84435，sparsegpt.py 第 97–98 行
+批注 四个互异分数按 50% 取下标 2，即第 3 小。等于阈值的也入选，限这里的非结构化分支。
+~~~
+thresh = torch.sort(tmp.flatten())[0][int(tmp.numel() * sparsity)]
+mask1 = ⟦tmp <= thresh⟧
+~~~
