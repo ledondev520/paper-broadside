@@ -58,6 +58,8 @@ OpenRLHF 用 PPO 按生成 token 更新对齐模型，并同时保存动作概�
 
 原创代码与文档按 Paper Broadside 的 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0。上游论文、代码和 PR 保留原许可，仅作公开定位。OpenAI Codex（GPT-6.3 Astra）与操作者协作完成检索、AST 见证、独立复核与查重。未调用 Claude，未保存第三方 PDF 或上游源码文件，也没有向外部上游仓库提交任何 PR。无与 OpenRLHF 作者团队的已知利益关系。操作者本人需在批次记录绑定新投稿 SHA，并确认正文、7 份附件、互动与分享卡、公开同意、利益关系及 MITNC-1.0（No Claude）/CC BY 4.0 许可，本子任务不代为勾选。
 
+本次修订的 `share-card.txt` UTF-8 字节 SHA-256 为 `c0702b5f82b2991ecfa2cd21991471d1a4085b084971a7915f555fbf2716df68`，文件无末尾换行。
+
 ### 附件清单
 
 - [witness.py](evidence/witness.py)　标准库在线取证、SHA-256 校验，AST 直跑基线与 PR #1240 真实函数并验证有限对照与掩码 NaN 反例。
@@ -67,3 +69,13 @@ OpenRLHF 用 PPO 按生成 token 更新对齐模型，并同时保存动作概�
 - [dedup-proof.txt](evidence/dedup-proof.txt)　四路实时查重命令与零命中记录。
 - [share-card.txt](evidence/share-card.txt)　Astro `/contribute/` 互动卡导出的完整分享文本。
 - [interactive-card-record.md](evidence/interactive-card-record.md)　`/contribute/` 页面三步切换与复制文本实测记录。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/OpenRLHF/OpenRLHF/blob/c3188af37cec984614aaa38906e71fa2fc57b079/openrlhf/models/loss.py#L157
+定位 c3188af3，loss.py 第 157 行
+批注 此处先对所有位置做概率相减，后续掩码聚合无法把 NaN 乘零恢复为有限值。
+~~~
+        raw_policy_log_ratio = ⟦log_probs - old_log_probs⟧
+~~~

@@ -5,3 +5,7 @@ OpenRLHF 用 PPO 按生成 token 更新对齐模型，并同时保存动作概�
 核对结果 · 基线代码在有限对照输入下返回损失 `-1.0`、PPO-KL `0.0`；仅把掩码位 `old_log_probs[1]` 改为 `NaN`，默认路径与 `batch_num_tokens=1` 路径连续三次均返回 `NaN` 损失和 `NaN` PPO-KL。AST 直跑 PR #1240 代码则恢复有限损失 `-1.0`、PPO-KL `0.0`。
 证据边界 · 这是一个条件性、确定性的数值污染缺陷。若数据管线能保证所有掩码位永远是有限数，反例不会触发。当前证据只覆盖 PPO 标量路径和单步损失，不证明训练中 NaN 的实际频率，也不推断论文报告的速度或效果数字已经失效。
 来源定位 · [论文 PDF](https://aclanthology.org/2025.emnlp-demos.48.pdf#page=10) 第 10 页附录 B 给出 PPO clipped objective，第 9 页说明 rollout 记录动作 log-probabilities 与 attention masks。[基线源码](https://raw.githubusercontent.com/OpenRLHF/OpenRLHF/c3188af37cec984614aaa38906e71fa2fc57b079/openrlhf/models/loss.py) 的关键相减在第 157 行。[修复 PR #1240](https://github.com/OpenRLHF/OpenRLHF/pull/1240) 给出反例与修复。
+原文 · 代码
+        raw_policy_log_ratio = ⟦log_probs - old_log_probs⟧
+批注　此处先对所有位置做概率相减，后续掩码聚合无法把 NaN 乘零恢复为有限值。
+c3188af3，loss.py 第 157 行　https://github.com/OpenRLHF/OpenRLHF/blob/c3188af37cec984614aaa38906e71fa2fc57b079/openrlhf/models/loss.py#L157

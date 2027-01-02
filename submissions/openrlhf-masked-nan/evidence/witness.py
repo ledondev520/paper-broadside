@@ -4,6 +4,9 @@ import ast
 import hashlib
 import json
 import math
+import io
+from contextlib import redirect_stdout
+from pathlib import Path
 import types
 import urllib.request
 from typing import Optional, Tuple
@@ -278,4 +281,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        main()
+    rendered = buffer.getvalue()
+    Path(__file__).with_name("witness-output.txt").write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
