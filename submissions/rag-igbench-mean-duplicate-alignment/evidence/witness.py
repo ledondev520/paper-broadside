@@ -77,6 +77,15 @@ def main():
         raise AssertionError("table row unexpectedly matches the duplicate-alignment implementation")
     if abs(expected - 46.01) > 1e-9:
         raise AssertionError(f"paper row arithmetic check changed: {expected}")
+    swapped = dict(table3, rouge1_score=table3["alignment_score"],
+                   alignment_score=table3["rouge1_score"])
+    new_score, new_mean = run_case(scorer, "swapped_rouge_alignment", swapped)
+    assert abs(new_mean - expected) < 1e-9
+    for row, score, mean in ((table3, observed, expected), (swapped, new_score, new_mean)):
+        bias = (row["alignment_score"] - row["rouge1_score"]) / 5
+        assert abs(score - mean - bias) < 1e-9
+        print(f"script_minus_mean {score - mean:+.3f}")
+    assert observed < expected < new_score
     one_metric = {
         "rouge1_score": 1.0,
         "edit_distance": 0.0,
