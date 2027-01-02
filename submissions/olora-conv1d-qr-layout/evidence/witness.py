@@ -292,11 +292,24 @@ def run_case(function, name, logical_weight, fan_in_fan_out, expect_error=False)
     adapter_stored_delta = transpose(factors, fan_in_fan_out)
     effective_stored = layer.base.weight.data + adapter_stored_delta
     error = effective_stored.max_abs_diff(original_stored)
+    peaks = []
+    if error > 1e-7:
+        for i, row in enumerate(original_stored.rows):
+            for j, value in enumerate(row):
+                effective = effective_stored.rows[i][j]
+                if math.isclose(abs(effective - value), error, abs_tol=1e-10):
+                    peaks.append({
+                        "row_1based": i + 1, "column_1based": j + 1,
+                        "original": value, "BA": round(factors.rows[i][j], 8),
+                        "BA_transposed": round(adapter_stored_delta.rows[i][j], 8),
+                        "after_addback": round(effective, 8),
+                    })
     return {
         "name": name,
         "status": status,
         "original_stored": original_stored.rounded(),
         "effective_stored": effective_stored.rounded(),
+        "max_error_positions": peaks,
         "max_abs_error": round(error, 8),
         "preserves_initial_forward": error < 1e-7,
     }
@@ -337,6 +350,10 @@ def main():
         raise AssertionError("rectangular Conv1D must expose the bad shape path")
     if results[2]["preserves_initial_forward"]:
         raise AssertionError("square Conv1D must expose the wrong-layout residual")
+    assert results[2]["max_abs_error"] == 0.2
+    assert [(p["row_1based"], p["column_1based"], p["BA"], p["BA_transposed"],
+             p["after_addback"]) for p in results[2]["max_error_positions"]] == [
+        (1, 2, 2.2, 2.0, 2.8), (2, 1, 2.0, 2.2, 2.2)]
     if not results[3]["preserves_initial_forward"] or not results[4]["preserves_initial_forward"]:
         raise AssertionError("fixed Conv1D path must preserve the initial forward")
     if results[5]["status"] != "type_error":

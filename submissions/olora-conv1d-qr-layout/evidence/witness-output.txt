@@ -33,6 +33,7 @@
           7.0
         ]
       ],
+      "max_error_positions": [],
       "max_abs_error": 0.0,
       "preserves_initial_forward": true
     },
@@ -64,6 +65,24 @@
           4.0
         ]
       ],
+      "max_error_positions": [
+        {
+          "row_1based": 1,
+          "column_1based": 2,
+          "original": 3.0,
+          "BA": 2.2,
+          "BA_transposed": 2.0,
+          "after_addback": 2.8
+        },
+        {
+          "row_1based": 2,
+          "column_1based": 1,
+          "original": 2.0,
+          "BA": 2.0,
+          "BA_transposed": 2.2,
+          "after_addback": 2.2
+        }
+      ],
       "max_abs_error": 0.2,
       "preserves_initial_forward": false
     },
@@ -94,6 +113,7 @@
           7.0
         ]
       ],
+      "max_error_positions": [],
       "max_abs_error": 0.0,
       "preserves_initial_forward": true
     },
@@ -120,6 +140,7 @@
           4.0
         ]
       ],
+      "max_error_positions": [],
       "max_abs_error": 0.0,
       "preserves_initial_forward": true
     },
