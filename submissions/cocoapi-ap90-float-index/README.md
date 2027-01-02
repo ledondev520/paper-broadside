@@ -48,3 +48,13 @@ https://arxiv.org/abs/1405.0312v3 论文 v3，PDF 第 1 页、§1。 https://coc
 
 ### 许可与披露
 原创 README、见证脚本和证据文档按 `MITNC-1.0 (No Claude)` 提供，原创 JSON 元数据按 `CC BY 4.0` 提供。第三方论文、官方文档和代码只保留固定 HTTPS 链接与 SHA-256。调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/cocodataset/cocoapi/blob/8c9bcc3cf640524c4c20a9c40e89cb6a2f2fa0e9/PythonAPI/pycocotools/cocoeval.py#L442
+定位 8c9bcc3c，cocoeval.py 第 442 行
+批注 内部按精确相等取指定阈值，第 449 行同理。默认多阈值均值仍包括第九档。
+~~~
+t = np.where(⟦iouThr == p.iouThrs⟧)[0]
+~~~
