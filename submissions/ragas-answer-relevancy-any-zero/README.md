@@ -57,3 +57,13 @@ Issue #2326 与 PR #2327 的状态、标题和作者归属见 `evidence/upstream
 - [interactive-card-record.md](evidence/interactive-card-record.md)　互动卡同步记录。
 
 操作者确认声明发布在对应 PR 讨论中。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/vibrantlabsai/ragas/blob/8b943a778cea56fdd1df7d3e44dff207a21e68bf/src/ragas/metrics/_answer_relevance.py#L119
+定位 8b943a77，_answer_relevance.py 第 119 行
+批注 多次反推问题对同一条回答打 noncommittal 标记时，旧版用 np.any 汇总，只要有一次判为含糊就会在第 127 行整题清零。
+~~~
+committal = ⟦np.any([answer.noncommittal for answer in answers])⟧
+~~~

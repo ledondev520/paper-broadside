@@ -1,8 +1,11 @@
-# Astro `/contribute/` 互动证据卡同步记录
+# Astro `/contribute/` 互动证据卡验收记录
 
-- 对象：`ragas-answer-relevancy-any-zero`
-- 本次同步：全文改为判断同一条 `row["response"]` 回答是否含糊，补入固定旧提交的提示词 L26–60 与调用处 L137–146。
-- `动手核对` 与 `核对结果` 已改为展示 `000`–`111` 全部 8 种组合，并注明 6/8 仅为构造组合，不能估计真实出现率。
-- 三步文案已与 README、`evidence/share-card.txt` 和最新 witness 输出对齐。实测时间：2027-01-01。正式入口实测三步均通过：在 `https://stlin256.github.io/paper-broadside/contribute/` 填入本版正文后，依次切换 `原说法` → `动手核对` → `揭晓结果`，页面展示 `000`–`111` 八种组合、6/8 构造边界和来源，并点击复制证据卡。
-
-- 操作者确认声明将在对应 PR 讨论中发布，正文与附件版本保持本批次提交不变。
+- 验收对象：`ragas-answer-relevancy-any-zero`（PR #498，含 `## 证据摘抄` 适配版）
+- 验收入口：本地主线 `567bf19` 构建的 Astro `/paper-broadside/contribute/` 页面（Ego Browser 实测，未对外上传）
+- 表单与预检：八段正文与 `## 证据摘抄` 全部通过校验（`#readerError` 为空，`previewHidden: false`，`#copyDraft.disabled: false`，`#privacyList` 命中 `0` 项）
+- 互动步骤往返切换：
+  1. `原说法`：`aria-pressed="true"`，其余为 `false`
+  2. `动手核对`：`aria-pressed="true"`，其余为 `false`
+  3. `揭晓结果`：`aria-pressed="true"`，其余为 `false`
+  4. 往返再次依次点击 `原说法` → `动手核对` → `揭晓结果`，各步互斥状态均正常切换
+- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，剪贴板导出文本共 `1299` 个 Unicode 字符（`2246` 字节，无末尾换行），与 `src/submit-helpers.mjs::formatEvidenceCopy` 逐字节一致；已将原始剪贴板字节直接保存为 `evidence/share-card.txt`（Git 文件原始字节 SHA-256：`90620f4b0afa0c861db7261ffc2bca479a3b7c597e82868db412036c37980cb9`）。
