@@ -1,4 +1,4 @@
-当前主干复核
+原稿采集时的主干复核
 仓库：https://github.com/thuml/Time-Series-Library
-当前 main commit：6e01110dba954b293e5864b9aef79194a5d780f3
-当前 models/PatchTST.py 第 64 行仍使用 nn.Sequential(Transpose(1,2), nn.BatchNorm1d(configs.d_model), Transpose(1,2))，说明 PR #429 的修复仍在主干。
+采集时 main commit：6e01110dba954b293e5864b9aef79194a5d780f3
+该提交 models/PatchTST.py 第 64 行的 Encoder 末端参数仍为两次转置之间使用 BatchNorm1d。

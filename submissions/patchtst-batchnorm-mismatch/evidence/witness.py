@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import json
 import urllib.request
 from types import SimpleNamespace
@@ -62,8 +63,34 @@ class PatchEmbedding(Dummy):
     pass
 
 
+def checked_source(url, expected):
+    with urllib.request.urlopen(url, timeout=30) as response:
+        raw = response.read()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError("unexpected source digest")
+    return raw.decode()
+
+
+def check_encoder(version):
+    url = SOURCE_URLS[version].replace("models/PatchTST.py", "layers/Transformer_EncDec.py")
+    source = checked_source(url, "7b26f4459735c341f161011f6bc24b9deb8ecc3bcf61e4f15431998272a44fb4")
+    classes = {c.name: c for c in ast.parse(source).body if isinstance(c, ast.ClassDef)}
+    def calls(cls, method, names):
+        fn = next(f for f in classes[cls].body if isinstance(f, ast.FunctionDef) and f.name == method)
+        return sorted(n.lineno for n in ast.walk(fn)
+                      if isinstance(n, ast.Call) and ast.unparse(n.func) in names)
+    internal = calls("EncoderLayer", "__init__", {"nn.LayerNorm"})
+    internal_uses = calls("EncoderLayer", "forward", {"self.norm1", "self.norm2"})
+    final = calls("Encoder", "forward", {"self.norm"})
+    assert (internal, internal_uses, final) == ([34, 35], [47, 51], [78])
+    return {"EncoderLayer_LayerNorm_lines": internal, "internal_forward_lines": internal_uses,
+            "Encoder_final_forward_line": final[0]}
+
+
 def load_model(version):
-    source = urllib.request.urlopen(SOURCE_URLS[version], timeout=30).read().decode()
+    expected = {"bad": "23f9de05928db3fc7ab29fd4f6d600729b2e757a1e811af06d6e05e2e3fb9ae7",
+                "fixed": "48c709ef1936cd4fb3d4b1634c435fcf721a2c2846cbd1f851630dd1979e1839"}
+    source = checked_source(SOURCE_URLS[version], expected[version])
     tree = ast.parse(source)
     classes = [node for node in tree.body if isinstance(node, ast.ClassDef)]
     module = ast.Module(body=classes, type_ignores=[])
@@ -100,11 +127,12 @@ def main():
     for version in ("bad", "fixed"):
         model = load_model(version)(configs())
         results[version] = describe(model.encoder.norm_layer)
-    print(json.dumps(results, sort_keys=True))
+        results[version]["static_path"] = check_encoder(version)
+    print(json.dumps({"Encoder.norm_layer": results}, sort_keys=True))
     assert results["bad"]["kind"] == "LayerNorm"
     assert results["fixed"]["kind"] == "Sequential"
     assert results["fixed"]["items"] == ["Transpose", "BatchNorm1d", "Transpose"]
-    print("PASS: AST-executed upstream Model.__init__ selects LayerNorm before PR #429 and BatchNorm wrapper after it")
+    print("PASS: Encoder.norm_layer changes from LayerNorm to a BatchNorm1d wrapper. EncoderLayer keeps both internal LayerNorm calls.")
 
 if __name__ == "__main__":
     main()

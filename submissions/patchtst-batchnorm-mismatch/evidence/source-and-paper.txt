@@ -19,3 +19,9 @@
 修复记录
 - https://github.com/thuml/Time-Series-Library/pull/429
 - PR 标题逐字为 “correct the normalization in PatchTST”。PR 正文说明该仓库默认 LayerNorm，与论文和 PatchTST 官方代码不一致，并改为 BatchNorm。
+
+编码器调用位置（两份固定文件逐字节一致）
+- https://github.com/thuml/Time-Series-Library/blob/77f11ea4bd3b32b42ff16e4f59f311fb78a08a6e/layers/Transformer_EncDec.py#L27-L78
+- https://github.com/thuml/Time-Series-Library/blob/4b919c9d0ec376d999a36a9e5c21205044cacb7c/layers/Transformer_EncDec.py#L27-L78
+- 两版 SHA-256 均为 7b26f4459735c341f161011f6bc24b9deb8ecc3bcf61e4f15431998272a44fb4。
+- 第 34–35、47、51 行为内部两层 LayerNorm 的创建和调用。第 59、77–78 行才是传入 Encoder 的末端归一化层的保存和调用。
