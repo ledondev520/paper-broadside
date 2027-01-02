@@ -36,13 +36,13 @@ scale=.5 时上游为 `[2,2]`，按轴参考为 `[4.2666667,3.0967742]`；scale=
 
 ### 固定版本与执行
 
-`evidence/witness.py` 只用 Python 标准库在线拉取 `d79a357a4861aec68f24abc4ec4c4c72d7321c5c` 的 `test_utils.py`，校验 SHA-256 `b9ff106bf3b3c10447030fd915df07271cbbf3d37f86d837cecf2dbe0340cfce`，再用 AST 提取 `upsample_predictions` 并配合最小插值 stub 执行。参考值按 per-axis align-corners 比例独立计算，输出同时记录 scale=.5 的 16×32→65×97 和 scale=1 的 33×65→65×97 对照。`evidence/witness-output.txt` 保存原始输出，运行过程中不落第三方源码文件。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `70e70d97b46c977449b389cdd5a674ca3ca7cf45da99f0f06f782f203564dc28`、`640c38cbf3868a5cdd2175187b472c50f3ddc60f22a2503ee5047973b59eb113`、`fa2c0123b81df17fe61d819623a82b5457d0ead165e2afa9d12bf637d4bab8d1`。变更范围覆盖 README 与现有 6 份附件；本人核对、公开同意与利益关系未代签。
+`evidence/witness.py` 只用 Python 标准库在线拉取 `d79a357a4861aec68f24abc4ec4c4c72d7321c5c` 的 `test_utils.py`，校验 SHA-256 `b9ff106bf3b3c10447030fd915df07271cbbf3d37f86d837cecf2dbe0340cfce`，再用 AST 提取 `upsample_predictions` 并配合最小插值 stub 执行。参考值按 per-axis align-corners 比例独立计算，输出同时记录 scale=.5 的 16×32→65×97 和 scale=1 的 33×65→65×97 对照。`evidence/witness-output.txt` 保存原始输出，运行过程中不落第三方源码文件。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `70e70d97b46c977449b389cdd5a674ca3ca7cf45da99f0f06f782f203564dc28`、`640c38cbf3868a5cdd2175187b472c50f3ddc60f22a2503ee5047973b59eb113`、`9a353336764b88c5eaede2fbbc140f2a2c24715986cf4e55ea2870accfe90303`。变更范围覆盖 README 与现有 6 份附件；本人核对、公开同意与利益关系未代签。
 
 ### 上游核实、互动卡预览与边界
 
 PR #29 的逐字标题为 “Implements multi-scale and flip test”，作者 `author_association=OWNER`，状态 closed 且已合并，合并时间为 2020-07-22，合并提交为 `d79a357`，且与当前 `master`（`cf8e20bb`）的 `segmentation/utils/test_utils.py` 字节完全一致（SHA-256 均为 `b9ff106b...`）。相关 Issue #25 的提问者 `author_association=NONE`，维护者回复为 `OWNER`；本稿没有把普通评论者称为维护者。未做全量 Cityscapes、Mapillary 或 COCO 重跑。此前版本此前版本已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，结果见 [evidence/share-card.txt](evidence/share-card.txt) 与 [evidence/interactive-card-record.md](evidence/interactive-card-record.md)。
 
-OpenAI Codex（GPT-6.3 Astra）协助完成资料检索、AST 见证、独立复核与互动卡实测，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供；Panoptic-DeepLab 第三方代码保留其原许可，仅保留链接与哈希。本人核对、公开同意与签名未代签，待操作者实际确认。
+OpenAI Codex（GPT-6.3 Astra）协助完成资料检索、AST 见证、独立复核与互动卡实测，未调用 Claude。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供；Panoptic-DeepLab 第三方代码保留其原许可，仅保留链接与哈希；末尾摘抄只保留固定提交的短代码片段，保留其原许可与上下文。本人核对、公开同意与签名未代签，待操作者实际确认。
 
 ### 附件清单
 
@@ -52,3 +52,15 @@ OpenAI Codex（GPT-6.3 Astra）协助完成资料检索、AST 见证、独立复
 - [evidence/witness-output.txt](evidence/witness-output.txt)　见证脚本原始输出，允许公开。
 - [evidence/share-card.txt](evidence/share-card.txt)　Astro `/contribute/` 互动卡导出的完整分享文本，允许公开。
 - [evidence/interactive-card-record.md](evidence/interactive-card-record.md)　`/contribute/` 页面三步切换与复制文本实测记录，允许公开。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/bowenc0221/panoptic-deeplab/blob/d79a357a4861aec68f24abc4ec4c4c72d7321c5c/segmentation/utils/test_utils.py#L30-L32
+定位 d79a357a，test_utils.py 第 30–32 行
+批注 双线性插值后，旧 helper 对 y、x 两个偏移分量都使用同一个 `1/scale`，矩形端点映射需要分别核对两轴。
+~~~
+        out = F.interpolate(pred[key], size=input_shape, mode='bilinear', align_corners=True)
+        if 'offset' in key:  #The order of second dim is (offset_y, offset_x)
+            out *= ⟦1.0 / scale⟧
+~~~

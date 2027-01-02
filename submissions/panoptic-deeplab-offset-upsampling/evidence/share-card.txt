@@ -5,3 +5,9 @@
 核对结果 · scale=.5 时上游为 `[2,2]`，按轴参考为 `[4.2666667,3.0967742]`；scale=1 时上游为 `[1,1]`，按轴参考为 `[2,1.5]`。正常 3×5→5×9 对照两法均为 `[2,2]`，semantic 值均为 7。
 证据边界 · 这是多尺度后处理的轴向坐标失配，反例不等于所有图像都会错，也没有量化 PQ 或 AP 的变化。若目标与源两轴比例恰好相同，统一 `1/scale` 可以等价。还需锁定该提交、配置、checkpoint 和评测集，统计最近中心发生改变的像素及最终指标。
 来源定位 · 论文：https://arxiv.org/abs/1911.10194v3 v3 PDF第4页§3.2，SHA-256 `78528a5a91f1f98b34138e145f91589f10315ddd405aa6c8a5889abe9a2c822e`；代码：https://github.com/bowenc0221/panoptic-deeplab 合并提交 d79a357（与当前 master 字节一致，`test_utils.py:26-34`、`instance_post_processing.py:53-75`）；已合并 PR #29 https://github.com/bowenc0221/panoptic-deeplab/pull/29。
+原文 · 代码
+        out = F.interpolate(pred[key], size=input_shape, mode='bilinear', align_corners=True)
+        if 'offset' in key:  #The order of second dim is (offset_y, offset_x)
+            out *= ⟦1.0 / scale⟧
+批注　双线性插值后，旧 helper 对 y、x 两个偏移分量都使用同一个 `1/scale`，矩形端点映射需要分别核对两轴。
+d79a357a，test_utils.py 第 30–32 行　https://github.com/bowenc0221/panoptic-deeplab/blob/d79a357a4861aec68f24abc4ec4c4c72d7321c5c/segmentation/utils/test_utils.py#L30-L32
