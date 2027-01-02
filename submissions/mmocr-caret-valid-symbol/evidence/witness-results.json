@@ -53,6 +53,32 @@
       "upstream_match": true
     }
   ],
+  "valid_symbol_comparison": [
+    {
+      "prediction": "^A",
+      "truth": "A",
+      "default": "^a",
+      "custom": "a",
+      "default_match": false,
+      "custom_match": true
+    },
+    {
+      "prediction": "A^",
+      "truth": "A",
+      "default": "a^",
+      "custom": "a",
+      "default_match": false,
+      "custom_match": true
+    },
+    {
+      "prediction": "A",
+      "truth": "A",
+      "default": "a",
+      "custom": "a",
+      "default_match": true,
+      "custom_match": true
+    }
+  ],
   "bytes_exception": "TypeError",
   "corrected_caret_case_matches": true,
   "assertions": {

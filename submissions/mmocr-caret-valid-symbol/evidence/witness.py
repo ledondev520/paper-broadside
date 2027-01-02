@@ -99,7 +99,17 @@ def main():
     else:
         bytes_exception = None
 
-    corrected = re.compile(r"[^A-Za-z0-9\u4e00-\u9fa5]")
+    corrected = execute_upstream_expression(assignment, r"[^A-Za-z0-9\u4e00-\u9fa5]")
+    comparison = []
+    for value in ("^A", "A^", "A"):
+        custom = corrected.sub("", value.lower())
+        comparison.append({
+            "prediction": value, "truth": "A", "default": normalize(value), "custom": custom,
+            "default_match": normalize(value) == normalize("A"),
+            "custom_match": custom == corrected.sub("", "a"),
+        })
+    assert [r["default_match"] for r in comparison] == [False, False, True]
+    assert all(r["custom_match"] for r in comparison)
     caret_corrected_match = (
         corrected.sub("", "A^B".lower()) == corrected.sub("", "AB".lower()))
     result = {
@@ -108,6 +118,7 @@ def main():
         "assignment_line": assignment.lineno,
         "default_pattern_length": len(default_pattern),
         "cases": observed,
+        "valid_symbol_comparison": comparison,
         "bytes_exception": bytes_exception,
         "corrected_caret_case_matches": caret_corrected_match,
         "assertions": {

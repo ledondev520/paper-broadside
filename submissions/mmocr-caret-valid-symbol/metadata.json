@@ -1,7 +1,7 @@
 {
   "license": "CC BY 4.0",
   "slug": "mmocr-caret-valid-symbol",
-  "title": "MMOCR 符号过滤误把插入符号当合法字符",
+  "title": "MMOCR 默认忽略符号时仍保留插入符 ^",
   "domain": "OCR / computer vision evaluation",
   "upstream": {
     "repository": "https://github.com/open-mmlab/mmocr",
