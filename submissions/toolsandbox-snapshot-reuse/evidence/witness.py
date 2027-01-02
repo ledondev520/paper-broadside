@@ -48,7 +48,7 @@ class UnitSimilarity:
         return 1.0
 
 
-def load_pinned_dfs(source_text):
+def load_pinned_dfs(source_text, mode="original"):
     tree = ast.parse(source_text)
     matcher = next(
         node for node in ast.walk(tree)
@@ -65,9 +65,17 @@ def load_pinned_dfs(source_text):
         and isinstance(node.func, ast.Name)
         and node.func.id == "range"
     ]
-    assert any(node.lineno == 1106 for node in range_calls)
+    call, = [node for node in range_calls if node.lineno == 1106]
+    if mode != "original":
+        # Counterfactual controls only. Keep the first allowed snapshot in strict mode.
+        lower = call.args[0]
+        increment = ast.BinOp(left=lower, op=ast.Add(), right=ast.Constant(1))
+        call.args[0] = increment if mode == "always_increment" else ast.IfExp(
+            test=ast.Name(id="assigned_mapping", ctx=ast.Load()), body=increment, orelse=lower
+        )
     extracted_class = ast.ClassDef(
         name="ExtractedMatcher",
+        type_params=[],
         bases=[],
         keywords=[],
         decorator_list=[],
@@ -127,6 +135,26 @@ def main():
     assert mapping_json == {"0": [0, 1.0], "1": [0, 1.0]}
     assert score_sum == 2.0
     assert result["strict_one_to_one_satisfied"] is False
+    controls = {}
+    for mode in ("original", "strict", "always_increment"):
+        variant = load_pinned_dfs(source.decode("utf-8"), mode)
+        controls[mode] = []
+        for count, low, high in [(1, 5, 5), (2, 0, 0), (2, 5, 6)]:
+            chosen, _ = variant._dfs(
+                OrderedDict(), calculators, 0.0,
+                Graph(range(count), [(0, 1)] if count == 2 else []),
+                0.0, low, high,
+            )
+            controls[mode].append({
+                "nodes": count, "available": list(range(low, high + 1)),
+                "assigned_indices": [item[0] for item in chosen.values()],
+                "complete": len(chosen) == count,
+            })
+    assert [r["assigned_indices"] for r in controls["strict"]] == [[5], [], [5, 6]]
+    assert [r["complete"] for r in controls["always_increment"]] == [False] * 3
+    assert controls["original"][0]["assigned_indices"] == [5]
+    assert controls["original"][1]["assigned_indices"] == [0, 0]
+    result["lower_bound_controls"] = controls
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
 

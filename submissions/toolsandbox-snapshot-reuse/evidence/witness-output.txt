@@ -17,6 +17,102 @@
       ]
     ]
   },
+  "lower_bound_controls": {
+    "always_increment": [
+      {
+        "assigned_indices": [],
+        "available": [
+          5
+        ],
+        "complete": false,
+        "nodes": 1
+      },
+      {
+        "assigned_indices": [],
+        "available": [
+          0
+        ],
+        "complete": false,
+        "nodes": 2
+      },
+      {
+        "assigned_indices": [],
+        "available": [
+          5,
+          6
+        ],
+        "complete": false,
+        "nodes": 2
+      }
+    ],
+    "original": [
+      {
+        "assigned_indices": [
+          5
+        ],
+        "available": [
+          5
+        ],
+        "complete": true,
+        "nodes": 1
+      },
+      {
+        "assigned_indices": [
+          0,
+          0
+        ],
+        "available": [
+          0
+        ],
+        "complete": true,
+        "nodes": 2
+      },
+      {
+        "assigned_indices": [
+          5,
+          5
+        ],
+        "available": [
+          5,
+          6
+        ],
+        "complete": true,
+        "nodes": 2
+      }
+    ],
+    "strict": [
+      {
+        "assigned_indices": [
+          5
+        ],
+        "available": [
+          5
+        ],
+        "complete": true,
+        "nodes": 1
+      },
+      {
+        "assigned_indices": [],
+        "available": [
+          0
+        ],
+        "complete": false,
+        "nodes": 2
+      },
+      {
+        "assigned_indices": [
+          5,
+          6
+        ],
+        "available": [
+          5,
+          6
+        ],
+        "complete": true,
+        "nodes": 2
+      }
+    ]
+  },
   "method_lines": [
     1056,
     1163
