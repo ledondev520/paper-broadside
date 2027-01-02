@@ -2,7 +2,7 @@
   "license": {
     "original_code_and_docs": "MITNC-1.0 (No Claude)",
     "original_data_and_structured_metadata": "CC BY 4.0 (DATA-LICENSE.md)",
-    "third_party": "No relicensing; fixed HTTPS links and SHA-256 only",
+    "third_party": "Fixed links, hashes and brief attributed code excerpt under original terms. No relicensing.",
     "ai_disclosure": "Codex GPT-6.3 Astra; Claude not used"
   },
   "paper": {
@@ -34,7 +34,7 @@
   "verification": {
     "script": "evidence/verify_apps_topk.py",
     "runtime": "Python standard library with a minimal numpy behavior stub",
-    "command": "python3 evidence/verify_apps_topk.py --upstream <UPSTREAM_ROOT>/eval/test_one_solution.py --results evidence/results.json",
-    "scope": "AST extraction and direct execution of upstream print_results; no upstream source copied"
+    "command": "python3 -S evidence/verify_apps_topk.py --upstream <UPSTREAM_ROOT>/eval/test_one_solution.py --results evidence/results.json",
+    "scope": "AST extraction and direct execution of upstream print_results; no full upstream source file included"
   }
 }

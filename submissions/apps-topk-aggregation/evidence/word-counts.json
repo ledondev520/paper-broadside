@@ -1,13 +1,13 @@
 {
-  "rule": "Python len(value) after trim",
+  "rule": "Python len(list(value)) after trim, matching submission.mjs",
   "sections": {
     "一句话标题": {
-      "code_points": 38,
+      "code_points": 25,
       "limit": 50,
       "pass": true
     },
     "一分钟读懂": {
-      "code_points": 196,
+      "code_points": 112,
       "limit": 240,
       "pass": true
     },
@@ -17,12 +17,12 @@
       "pass": true
     },
     "动手核对": {
-      "code_points": 186,
+      "code_points": 90,
       "limit": 200,
       "pass": true
     },
     "核对结果": {
-      "code_points": 122,
+      "code_points": 82,
       "limit": 180,
       "pass": true
     },
@@ -37,7 +37,7 @@
       "pass": true
     },
     "调查记录": {
-      "code_points": 2075,
+      "code_points": 2299,
       "limit": 0,
       "pass": true
     }

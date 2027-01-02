@@ -75,8 +75,17 @@ def main():
     with contextlib.redirect_stdout(no_args):
         print_results({"0": [[True]]})
     debug_one_candidate = invoke(print_results, [[True, True]], debug=True)
-    two_candidates = invoke(print_results, [[True, True], [False, False]])
-    expected_best_of_two = {"test_case_average": 1.0, "strict_accuracy": 1.0}
+    def best(rows):
+        return {"test_case_average": max(sum(row)/len(row) for row in rows),
+                "strict_accuracy": float(any(map(all, rows)))}
+
+    rows = [[True, True], [False, False]]
+    two_candidates = invoke(print_results, rows)
+    expected_best_of_two = best(rows)
+    split = [[True, False], [False, True]]
+    split_output = invoke(print_results, split)
+    per_test = [any(column) for column in zip(*split)]
+    split_best = best(split)
     expected_one_candidate = {"test_case_average": 1.0, "strict_accuracy": 1.0}
 
     result = {
@@ -95,6 +104,9 @@ def main():
             "expected_best_of_two": expected_best_of_two,
             "expected_reason": "the first candidate passes every test, so best-of-two remains 100% test-case average and 100% strict accuracy",
         },
+        "complementary": {"rows": split, "official_output": split_output,
+                          "best_program": split_best, "per_test_or": per_test,
+                          "per_test_strict": float(all(per_test))},
         "assertions": {
             "sha256_checked": digest == EXPECTED_SHA256,
             "one_candidate_control_is_100_percent": "Test Case Average (average accuracy over problems) = 1.0" in one_candidate and "Strict Accuracy (all test cases passed / total problems) = 1.0" in one_candidate,
@@ -102,7 +114,10 @@ def main():
             "no_args_skip_branch_runs": "Test Case Average (average accuracy over problems) = 1.0" in no_args.getvalue(),
             "two_candidate_official_average_is_50_percent": "Test Case Average (average accuracy over problems) = 0.5" in two_candidates,
             "two_candidate_official_strict_is_zero": "Strict Accuracy (all test cases passed / total problems) = 0.0" in two_candidates,
-            "difference_from_best_of_two": True,
+            "best_program_full": expected_best_of_two == expected_one_candidate,
+            "split_official": split_output == two_candidates,
+            "split_best": split_best == {"test_case_average": 0.5, "strict_accuracy": 0.0},
+            "split_per_test": all(per_test),
         },
     }
     result["all_assertions_pass"] = all(result["assertions"].values())

@@ -1,12 +1,7 @@
-# 本地 GenUI 互动与遮蔽可读性复核
+# Astro `/contribute/` 互动证据卡验收记录
 
-## 本地 Astro `/contribute/` 实测
-
-- 页面入口：本地静态构建页面 `/paper-broadside/contribute/`（无头 Chromium 本地直连，未向外部上传）。
-- 表单校验：`#readerError` 为空，`#preview` 正常展开，生成完整 GenUI 互动证据卡。
-- 三步切换实测：依次点击 `原说法` → `动手核对` → `揭晓结果`，每步互斥切换为 `aria-pressed="true"`，依次展示论文第 8 页 Top-5 最佳候选说明、`verify_apps_topk.py --upstream <UPSTREAM_ROOT>/eval/test_one_solution.py` 核对步骤，以及两候选 `[[True, True], [False, False]]` 实测输出 50% / 0% 与最佳候选 100% / 100% 的对照结果。
-- 复制证据卡实测：点击 `复制证据卡` 后按钮文案更新为 `已复制完整证据`，读回独立分享文本共 1023 字（原样保存在 `evidence/share-card.txt`），完整包含标题、一分钟读懂、原说法、动手核对、核对结果、证据边界与固定 HTTPS 来源定位。
-
-## 遮蔽论文名与方法名复核
-
-已将分享文案中的论文名、模型名与仓库名遮蔽为“这套多候选编程基准汇总脚本”后脱离正文重读，读者仍可准确复述：“论文报告的是每题取多个候选程序中的最佳表现，但公开汇总脚本把同一题的全部候选与全部测试布尔值一起取平均，并用 `np.all` 要求所有候选全部通过才算严格准确；一全对加一全错候选实测只给 50% 与 0%，而非 100% 与 100%；仅证明公开汇总函数与最佳候选口径不符，未外推论文表格分数。”
+- 验收对象：`apps-topk-aggregation`（PR #334，含 `## 证据摘抄` 适配版）
+- 验收入口：本地主线 `567bf19` 构建的 Astro `/paper-broadside/contribute/` 页面（Ego Browser 实测，未对外上传）
+- 表单与预检：八段正文与 `## 证据摘抄` 全部通过校验（`#readerError` 为空，`previewHidden: false`，`#copyDraft.disabled: false`，`#privacyList` 命中 `0` 项）
+- 互动步骤往返切换：依次点击 `原说法` → `动手核对` → `揭晓结果` → `原说法` → `动手核对` → `揭晓结果`，各步互斥切换正常。
+- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，剪贴板导出文本共 `1101` 个 Unicode 字符（`2047` 字节，无末尾换行），与 `src/submit-helpers.mjs::formatEvidenceCopy` 逐字节一致；原始剪贴板字节已原样保存为 `evidence/share-card.txt`（Git 文件原始字节 SHA-256：`58bc7504f9915cf4047895a49df278588b22bd1652aa8364d39c3fb50c533389`）。
