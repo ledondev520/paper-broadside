@@ -98,8 +98,8 @@ def cohen_kappa(y_pred, y_true):
         pred_counts[label] * true_counts[label] for label in labels
     ) / (n * n)
     if math.isclose(expected, 1.0):
-        return 1.0
-    return (observed - expected) / (1.0 - expected)
+        raise ValueError("undefined kappa for unit chance agreement")
+    return observed, expected, (observed - expected) / (1.0 - expected)
 
 
 def main():
@@ -140,8 +140,9 @@ def main():
     raw_accuracy = sum(
         case["output_False"] == str(case["label"]) for case in perfect
     ) / len(perfect)
-    code_kappa = cohen_kappa(perfect_map["false"], perfect_map["gold"])
-    correct_kappa = cohen_kappa([1, 2], perfect_map["gold"])
+    observed, chance, code_kappa = cohen_kappa(perfect_map["false"], perfect_map["gold"])
+    assert (observed, chance) == (1 / 2, 1 / 4)
+    _, _, correct_kappa = cohen_kappa([1, 2], perfect_map["gold"])
     assert raw_accuracy == 1.0
     assert abs(code_kappa - (1.0 / 3.0)) < 1e-12
     assert correct_kappa == 1.0
@@ -154,6 +155,8 @@ def main():
         "perfect_raw_accuracy": raw_accuracy,
         "perfect_code_mapping_false": perfect_map["false"],
         "perfect_gold": perfect_map["gold"],
+        "observed_agreement": observed,
+        "chance_agreement": chance,
         "perfect_code_kappa": code_kappa,
         "perfect_correct_mapping": [1, 2],
         "perfect_correct_kappa": correct_kappa,

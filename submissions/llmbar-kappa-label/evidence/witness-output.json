@@ -26,6 +26,8 @@
     1,
     2
   ],
+  "chance_agreement": 0.25,
+  "observed_agreement": 0.5,
   "perfect_cases": 2,
   "perfect_code_kappa": 0.3333333333333333,
   "perfect_code_mapping_false": [

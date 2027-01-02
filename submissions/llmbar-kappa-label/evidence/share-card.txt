@@ -1,7 +1,11 @@
-LLMBar 的 Kappa 统计把合法选项 2 错映射为 0
-论文用 LLMBar 检验评审模型能否判断哪份回答更遵守指令，正文主报平均准确率 Acc 与换位一致率 Agr。固定官方代码还输出 `kappa_*`。我用 AST 执行固定提交中的真实转换逻辑，在两道完美预测上复得原始准确率 100%，但选项 2 被转成 0，Kappa 只有 1/3，正确编码应为 1。影响限于额外 Kappa 字段，不能据此改写论文表 2 的 Acc/Agr。
+LLMBar 把选项 2 编成 0，两题全对时 Kappa 仅为 1/3
+LLMBar 检查评审模型能否选出更符合指令的回答。假设两题的正确选项依次是 1、2，模型都选对了。固定脚本先算出准确率 100%，接着却把选项 2 编成 0。额外输出的一致性指标 Kappa 因而从应有的 1 降到 1/3。论文表 2 采用的是准确率和换位一致率。
 原说法 · 论文 v2 第 7 页 §4.3 说明每题交换两份回答后报告 Acc 与 Agr。仓库 README 说明 `statistics.json` 的 `correct_average` 和 `equal` 对应这两项。`evaluate.py` 另外计算 `kappa_False`、`kappa_True` 与 `kappa_agreement`。
-动手核对 · 将上游文件放到固定提交对应的路径，运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <repo>/LLMEvaluator/evaluate.py`。脚本校验 SHA-256 并执行第 535–540 行 AST。输入金标准 1、2 的两道完美预测，比较代码映射与正确映射。
-核对结果 · 见证实跑得到代码映射 `[1, 0]`、金标准 `[1, 2]`，完美预测的原始准确率是 1.0，代码 Kappa 是 0.3333333333333333，正确 Kappa 是 1.0。选项 0、1、2、异常值和 `None` 的分支，以及两组换位列表均已覆盖。
-证据边界 · 这不会改变同一段代码计算的 `correct_average` 或 `equal`，论文主表也只讨论 Acc/Agr。若实际下游完全忽略 `kappa_*`，影响就是一个未被采用的附加字段。要扩大结论，仍需找到发布流程或下游报告确实消费这些 Kappa 值的证据。
-来源定位 · 论文固定版为 [arXiv:2310.07641v2](https://arxiv.org/abs/2310.07641v2)，PDF 第 6 页 Table 2 和第 7 页 §4.3 核对 Acc/Agr。官方代码固定提交 `900616bff90b6c6c8e1681f7d079250637c55992`，[`evaluate.py` 第 535–552 行](https://github.com/princeton-nlp/LLMBar/blob/900616bff90b6c6c8e1681f7d079250637c55992/LLMEvaluator/evaluate.py#L535-L552)是缺陷位置，文件 SHA-256 见附件。
+动手核对 · 将金标准 [1,2] 与转换后的预测 [1,0] 逐题比较。先算相同的比例，再对每个标签把两列出现频率相乘并求和，得到机会一致率。用两者之差除以 1 减去机会一致率。
+核对结果 · 观察一致率为 1/2。两列共有的标签只有 1，机会一致率为 1/2×1/2=1/4。Kappa=(1/2−1/4)/(1−1/4)=1/3。保留选项 2 时两列完全相同，Kappa 为 1。
+证据边界 · 第 526–533 行在转换前按字符串比较准确率和换位一致率。这里只证明对金标准计算的附加 Kappa 可失真。两种顺序都完美预测时，它们彼此仍一致，不能据此改写论文表 2。
+来源定位 · https://arxiv.org/abs/2310.07641v2 论文 v2 第 6 页表 2、第 7 页 §4.3。 https://github.com/princeton-nlp/LLMBar/blob/900616bff90b6c6c8e1681f7d079250637c55992/LLMEvaluator/evaluate.py#L526-L552 第 526–533 行按原始字符串计分，第 535–540 行转换标签，第 549–552 行计算 Kappa。
+原文 · 代码
+        output_False = int(output_False) if ⟦output_False in ("0", "1")⟧ else 0
+批注　第 530 行已比较字符串。这里转换 Kappa 输入时，字符串 2 落入返回零的分支。
+900616bf，evaluate.py 第 536 行　https://github.com/princeton-nlp/LLMBar/blob/900616bff90b6c6c8e1681f7d079250637c55992/LLMEvaluator/evaluate.py#L536
