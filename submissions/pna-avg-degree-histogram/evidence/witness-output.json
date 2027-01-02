@@ -35,6 +35,32 @@
       "verdict": "differs"
     },
     {
+      "case": "trailing_zero_bucket",
+      "histogram": [
+        0,
+        2,
+        1,
+        0
+      ],
+      "input_kind": "histogram",
+      "actual": {
+        "lin": 0.75,
+        "log": 0.44793986730701374,
+        "exp": 3.0268344818474238
+      },
+      "expected": {
+        "lin": 1.3333333333333333,
+        "log": 0.8283022165960001,
+        "exp": 4.2752065852829135
+      },
+      "matches": {
+        "lin": false,
+        "log": false,
+        "exp": false
+      },
+      "verdict": "differs"
+    },
+    {
       "case": "single_degree_histogram",
       "histogram": [
         0,

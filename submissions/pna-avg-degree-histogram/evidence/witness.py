@@ -147,6 +147,7 @@ def main() -> int:
 
     cases = {
         "mixed_histogram": ([0, 2, 1], "histogram"),
+        "trailing_zero_bucket": ([0, 2, 1, 0], "histogram"),
         "single_degree_histogram": ([0, 3], "histogram"),
         "zero_degree_only": ([5], "histogram"),
         "empty_histogram": ([0, 0], "histogram"),
@@ -196,7 +197,12 @@ def main() -> int:
                 "verdict": "exception",
             })
 
-    mixed = records[0]
+    mixed, padded = records[:2]
+    assert [item["verdict"] for item in records] == [
+        "differs", "differs", "differs", "differs", "boundary_only", "matches"]
+    assert mixed["expected"] == padded["expected"] == expected_from_raw_degrees([1, 1, 2])
+    assert mixed["expected"]["lin"] == 4 / 3
+    assert (mixed["actual"]["lin"], padded["actual"]["lin"]) == (1, 0.75)
     mixed_expected = mixed.get("expected")
     mixed_actual = mixed.get("actual")
     scaler_example = None
