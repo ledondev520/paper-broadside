@@ -1,15 +1,15 @@
 {
-  "method": "Python len(body) after stripping each section body",
+  "method": "Unicode code points after parseSubmission trims each section body",
   "sections": [
     {
       "title": "一句话标题",
-      "chars": 38,
+      "chars": 37,
       "limit": 50,
       "within_limit": true
     },
     {
       "title": "一分钟读懂",
-      "chars": 229,
+      "chars": 108,
       "limit": 240,
       "within_limit": true
     },
@@ -21,19 +21,19 @@
     },
     {
       "title": "动手核对",
-      "chars": 165,
+      "chars": 103,
       "limit": 200,
       "within_limit": true
     },
     {
       "title": "核对结果",
-      "chars": 168,
+      "chars": 88,
       "limit": 180,
       "within_limit": true
     },
     {
       "title": "证据边界",
-      "chars": 99,
+      "chars": 76,
       "limit": 180,
       "within_limit": true
     },

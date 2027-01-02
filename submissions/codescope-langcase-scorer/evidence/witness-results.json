@@ -31,6 +31,16 @@
       "exception_key": null,
       "stdout": "Number of problems solved by:\n\nc++  Easy: 0  Hard: 0\njava  Easy: 0  Hard: 0\npython  Easy: 0  Hard: 0\nc  Easy: 0  Hard: 0\nc#  Easy: 0  Hard: 0\nruby  Easy: 0  Hard: 0\ngo  Easy: 0  Hard: 0\njavascript  Easy: 0  Hard: 0\nkotlin  Easy: 0  Hard: 0\nphp  Easy: 0  Hard: 0\nrust  Easy: 0  Hard: 0\nperl  Easy: 0  Hard: 0\nd  Easy: 0  Hard: 0\ndelphi  Easy: 0  Hard: 0"
     },
+    "uppercase_empty_tests": {
+      "exception_type": "KeyError",
+      "exception_key": "C++",
+      "stdout": ""
+    },
+    "lowercase_empty_tests": {
+      "exception_type": null,
+      "exception_key": null,
+      "stdout": "Number of problems solved by:\n\nc++  Easy: 1  Hard: 0\njava  Easy: 0  Hard: 0\npython  Easy: 0  Hard: 0\nc  Easy: 0  Hard: 0\nc#  Easy: 0  Hard: 0\nruby  Easy: 0  Hard: 0\ngo  Easy: 0  Hard: 0\njavascript  Easy: 0  Hard: 0\nkotlin  Easy: 0  Hard: 0\nphp  Easy: 0  Hard: 0\nrust  Easy: 0  Hard: 0\nperl  Easy: 0  Hard: 0\nd  Easy: 0  Hard: 0\ndelphi  Easy: 0  Hard: 0"
+    },
     "all_uppercase_labels": {
       "C++": {
         "exception_type": "KeyError",

@@ -157,11 +157,20 @@ def main():
         },
     )
     cases["empty_results"] = invoke(function, [])
+    for lang, key in (("C++", "uppercase_empty_tests"), ("c++", "lowercase_empty_tests")):
+        row = dict(passed("p0", lang), testcases=[])
+        cases[key] = invoke(function, [row])
+    assert cases["uppercase_empty_tests"] == cases["uppercase_pass"]
+    assert cases["lowercase_empty_tests"] == cases["lowercase_control"]
+    assert cases["uppercase_failed_control"] == cases["empty_results"]
+    assert "c++  Easy: 0" in cases["empty_results"]["stdout"]
+    assert "c++  Easy: 1" in cases["lowercase_control"]["stdout"]
 
     # Every official language label has the same case-sensitive trigger.
     cases["all_uppercase_labels"] = {}
     for language in SUPPORTED:
         result = invoke(function, [passed("p0", language)])
+        assert (result["exception_type"], result["exception_key"]) == ("KeyError", language)
         cases["all_uppercase_labels"][language] = {
             "exception_type": result["exception_type"],
             "exception_key": result["exception_key"],
@@ -185,7 +194,7 @@ def main():
     result = {"upstream_sha256": digest, "cases": cases}
     output = Path(args.output) if args.output else Path(__file__).with_name("witness-results.json")
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"upstream_sha256": digest, "output": output.name}, ensure_ascii=False))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
