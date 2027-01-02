@@ -16,8 +16,14 @@ EXPECTED_SHA256 = "60d6ad4e4e15986539895b2c9f97b83d0e88afdfdcb20e2bf08302bf13c8b
 
 
 class _StubArray(list):
+    def __init__(self, values, reverse_ties=False):
+        super().__init__(values)
+        self.reverse_ties = reverse_ties
+
     def argsort(self):
-        return _StubArray(sorted(range(len(self)), key=lambda idx: self[idx]))
+        # The second sort inverts a permutation with no ties.
+        sign = -1 if self.reverse_ties else 1
+        return _StubArray(sorted(range(len(self)), key=lambda i: (self[i], sign * i)))
 
 
 class _StubRandom:
@@ -55,19 +61,20 @@ class _StubArgs:
 
 
 class _StubModel:
-    def __init__(self, score_map):
+    def __init__(self, score_map, reverse_ties):
+        self.reverse_ties = reverse_ties
         self.score_map = score_map
         self.calls = []
 
     def predict(self, sess, users, seqs, item_idx):
         self.calls.append({"u": users[0], "seq": list(seqs[0]), "item_idx": list(item_idx)})
         scores = [self.score_map.get(item, 0.0) for item in item_idx]
-        return _NegMatrix([scores])
+        return _NegMatrix([scores], self.reverse_ties)
 
 
-class _NegMatrix(list):
+class _NegMatrix(_StubArray):
     def __neg__(self):
-        return [_StubArray([-x for x in row]) for row in self]
+        return [_StubArray([-x for x in row], self.reverse_ties) for row in self]
 
 
 def load_raw_source(upstream_path):
@@ -111,17 +118,19 @@ def load_upstream_functions(source_text, np_stub):
     return ns["evaluate"], ns["evaluate_valid"], changed_lines
 
 
-def run_case(source_text, fn_name, draw_stream, score_map, train_items=(1, 2), valid_item=3, test_item=4, itemnum=105):
+def run_case(source_text, fn_name, draw_stream, score_map, train_items=(1, 2), valid_item=3, test_item=4, itemnum=105, reverse_ties=False):
     np_stub = _StubNumpy(draw_stream)
     evaluate_fn, evaluate_valid_fn, changed_lines = load_upstream_functions(source_text, np_stub)
     dataset = [{1: list(train_items)}, {1: [valid_item]}, {1: [test_item]}, 1, itemnum]
-    model = _StubModel(score_map)
+    model = _StubModel(score_map, reverse_ties)
     fn = evaluate_fn if fn_name == "evaluate" else evaluate_valid_fn
     ndcg, ht = fn(model, dataset, _StubArgs(maxlen=5), None)
     call = model.calls[0]
     negatives = call["item_idx"][1:]
     return {
         "function": fn_name,
+        "tie_order": "higher index first" if reverse_ties else "lower index first",
+        "strictly_higher": sum(score_map[i] > score_map[call["item_idx"][0]] for i in negatives),
         "py2_print_lines_normalized": changed_lines,
         "seq": call["seq"],
         "target_item": call["item_idx"][0],
@@ -180,6 +189,23 @@ def main():
         "counterexample_evaluate_valid_target_sampled_as_negative": run_case(source_text, "evaluate_valid", val_target_as_neg, val_scores),
         "counterexample_evaluate_valid_test_item_sampled_as_negative": run_case(source_text, "evaluate_valid", val_test_as_neg, val_scores),
     }
+
+    cases["clean_nine_higher"] = run_case(source_text, "evaluate", clean_100, scores_9_beaters)
+    assert cases["clean_nine_higher"]["ht_at_10"] == 1
+    for fn, draws, scores in [
+        ("evaluate", target_sampled_as_neg, scores_10_beaters),
+        ("evaluate_valid", val_target_as_neg, val_scores),
+    ]:
+        key = f"counterexample_{fn}_target_sampled_as_negative"
+        first = cases[key]
+        last = cases[key + "_copy_first"] = run_case(
+            source_text, fn, draws, scores, reverse_ties=True
+        )
+        for row in (first, last):
+            assert row["strictly_higher"] == 9 and row["target_in_negatives"]
+            assert row["unique_candidate_count"] == 100
+        assert (first["ht_at_10"], first["ndcg_at_10"]) == (1, 0.289065)
+        assert (last["ht_at_10"], last["ndcg_at_10"]) == (0, 0)
 
     # Assertions verifying exact claims
     assert cases["control_clean_100_negatives"]["unique_candidate_count"] == 101

@@ -5,27 +5,27 @@
     "ok": true
   },
   "一分钟读懂": {
-    "chars": 220,
+    "chars": 124,
     "limit": 240,
     "ok": true
   },
   "原说法": {
-    "chars": 118,
+    "chars": 77,
     "limit": 180,
     "ok": true
   },
   "动手核对": {
-    "chars": 184,
+    "chars": 77,
     "limit": 200,
     "ok": true
   },
   "核对结果": {
-    "chars": 177,
+    "chars": 104,
     "limit": 180,
     "ok": true
   },
   "证据边界": {
-    "chars": 141,
+    "chars": 79,
     "limit": 180,
     "ok": true
   },

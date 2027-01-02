@@ -5,6 +5,8 @@
   "cases": {
     "control_clean_100_negatives": {
       "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 10,
       "py2_print_lines_normalized": [
         82,
         127
@@ -30,6 +32,8 @@
     },
     "control_train_items_are_rejected": {
       "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 10,
       "py2_print_lines_normalized": [
         82,
         127
@@ -55,6 +59,8 @@
     },
     "counterexample_evaluate_target_sampled_as_negative": {
       "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 9,
       "py2_print_lines_normalized": [
         82,
         127
@@ -80,6 +86,8 @@
     },
     "counterexample_evaluate_valid_in_seq_sampled_as_negative": {
       "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 10,
       "py2_print_lines_normalized": [
         82,
         127
@@ -105,6 +113,8 @@
     },
     "counterexample_evaluate_duplicate_negative": {
       "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 11,
       "py2_print_lines_normalized": [
         82,
         127
@@ -130,6 +140,8 @@
     },
     "counterexample_evaluate_valid_target_sampled_as_negative": {
       "function": "evaluate_valid",
+      "tie_order": "lower index first",
+      "strictly_higher": 9,
       "py2_print_lines_normalized": [
         82,
         127
@@ -155,6 +167,8 @@
     },
     "counterexample_evaluate_valid_test_item_sampled_as_negative": {
       "function": "evaluate_valid",
+      "tie_order": "lower index first",
+      "strictly_higher": 11,
       "py2_print_lines_normalized": [
         82,
         127
@@ -173,6 +187,87 @@
       "target_in_negatives": false,
       "valid_in_negatives": false,
       "test_in_negatives": true,
+      "train_in_negatives": false,
+      "duplicate_negative_count": 0,
+      "ndcg_at_10": 0.0,
+      "ht_at_10": 0.0
+    },
+    "clean_nine_higher": {
+      "function": "evaluate",
+      "tie_order": "lower index first",
+      "strictly_higher": 9,
+      "py2_print_lines_normalized": [
+        82,
+        127
+      ],
+      "seq": [
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "target_item": 4,
+      "negative_count": 100,
+      "unique_negative_count": 100,
+      "unique_candidate_count": 101,
+      "target_in_negatives": false,
+      "valid_in_negatives": false,
+      "test_in_negatives": false,
+      "train_in_negatives": false,
+      "duplicate_negative_count": 0,
+      "ndcg_at_10": 0.289065,
+      "ht_at_10": 1.0
+    },
+    "counterexample_evaluate_target_sampled_as_negative_copy_first": {
+      "function": "evaluate",
+      "tie_order": "higher index first",
+      "strictly_higher": 9,
+      "py2_print_lines_normalized": [
+        82,
+        127
+      ],
+      "seq": [
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "target_item": 4,
+      "negative_count": 100,
+      "unique_negative_count": 100,
+      "unique_candidate_count": 100,
+      "target_in_negatives": true,
+      "valid_in_negatives": false,
+      "test_in_negatives": true,
+      "train_in_negatives": false,
+      "duplicate_negative_count": 0,
+      "ndcg_at_10": 0.0,
+      "ht_at_10": 0.0
+    },
+    "counterexample_evaluate_valid_target_sampled_as_negative_copy_first": {
+      "function": "evaluate_valid",
+      "tie_order": "higher index first",
+      "strictly_higher": 9,
+      "py2_print_lines_normalized": [
+        82,
+        127
+      ],
+      "seq": [
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      "target_item": 3,
+      "negative_count": 100,
+      "unique_negative_count": 100,
+      "unique_candidate_count": 100,
+      "target_in_negatives": true,
+      "valid_in_negatives": true,
+      "test_in_negatives": false,
       "train_in_negatives": false,
       "duplicate_negative_count": 0,
       "ndcg_at_10": 0.0,
