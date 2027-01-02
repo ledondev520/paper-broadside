@@ -1,4 +1,29 @@
 {
+  "loop_check": {
+    "source_ones_yx": [
+      [
+        0,
+        4
+      ]
+    ],
+    "boundary_yx": [
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "first_IndexError": {
+      "y": 0,
+      "x": 3,
+      "j": 0,
+      "i": 4
+    },
+    "empty_mask_no_error": true
+  },
   "upstream_commit": "ac7c43fca936f9722837b7fbd337d284ba37004b",
   "upstream_sha256": "a71bfb6d2da563ebf50251bda9876cf0b4b6193842543b0a3a286190529e26be",
   "source_nodes": {

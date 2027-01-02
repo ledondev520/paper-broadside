@@ -78,11 +78,13 @@ def load_upstream(path):
         for node in ast.walk(function)
         if isinstance(node, ast.Assign) and node.lineno == 176
     )
-    return actual, guard, branch, j_assign, i_assign, write_assign
+    xor = next(n.value for n in function.body if isinstance(n, ast.Assign) and n.lineno == 162)
+    loop = next(n for n in branch.orelse if isinstance(n, ast.For))
+    return actual, guard, branch, j_assign, i_assign, write_assign, xor, loop
 
 
 def evaluate(nodes):
-    _, guard, branch, j_assign, i_assign, write_assign = nodes
+    _, guard, branch, j_assign, i_assign, write_assign, xor, loop = nodes
     guard_code = compile_expression(guard.test)
     branch_code = compile_expression(branch.test)
     j_code = compile_expression(j_assign.value)
@@ -145,6 +147,10 @@ def evaluate(nodes):
             self.width = width
             self.cells = [[0 for _ in range(width)] for _ in range(height)]
 
+        def __getitem__(self, key):
+            y, x = key
+            return self.cells[y][x]
+
         def __setitem__(self, key, value):
             row, col = key
             if not (0 <= row < self.height and 0 <= col < self.width):
@@ -159,7 +165,46 @@ def evaluate(nodes):
     except IndexError as exc:
         write_result = type(exc).__name__ + ": " + str(exc)
 
+    # One active source pixel. Reconstruct shifted neighbors and apply the
+    # extracted XOR expression per pixel, including last-row/column overrides.
+    def pixel(y, x):
+        return int((y, x) == (0, 4))
+
+    xor_code = compile_expression(xor)
+    boundary = Grid(4, 8)
+    points = []
+    for y in range(4):
+        for x in range(8):
+            value, east = pixel(y, x), pixel(y, x+1)
+            south, diagonal = pixel(y+1, x), pixel(y+1, x+1)
+            active = eval(xor_code, {"__builtins__": {}},
+                          dict(seg=value, e=east, s=south, se=diagonal))
+            if y == 3:
+                active = value ^ east
+            if x == 7:
+                active = value ^ south
+            if (y, x) == (3, 7):
+                active = 0
+            boundary[y, x] = active
+            if active:
+                points.append([y, x])
+    assert points == [[0, 3], [0, 4]] and boundary[0, 4]
+    loop_code = compile(ast.Module(body=[loop], type_ignores=[]), "<resize loop>", "exec")
+    env = dict(resize_env, b=boundary, bmap=Grid(2, 4), range=range)
+    try:
+        exec(loop_code, {"__builtins__": {}}, env)
+    except IndexError:
+        first = {key: env[key] for key in ("y", "x", "j", "i")}
+        assert first == dict(y=0, x=3, j=0, i=4)
+    else:
+        raise AssertionError("resize loop should fail")
+    env["b"] = Grid(4, 8)
+    exec(loop_code, {"__builtins__": {}}, env)
+    assert same_guard_passes and same_branch and resize_guard_passes and not resize_branch
+    assert (j_value, i_value) == (0, 5) and write_result.startswith("IndexError")
     return {
+        "loop_check": {"source_ones_yx": [[0, 4]], "boundary_yx": points,
+                       "first_IndexError": first, "empty_mask_no_error": True},
         "upstream_commit": EXPECTED_COMMIT,
         "upstream_sha256": EXPECTED_SHA256,
         "source_nodes": {
@@ -204,13 +249,12 @@ def evaluate(nodes):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream", required=True)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out")
     args = parser.parse_args()
     nodes = load_upstream(args.upstream)
     result = evaluate(nodes)
-    out = pathlib.Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    if args.out:
+        pathlib.Path(args.out).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

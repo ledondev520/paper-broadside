@@ -1,4 +1,4 @@
-Upstream source verification (links & hashes only; no third-party source copied)
+Upstream source verification (source links and hashes, no full source file included)
 
 Repository: https://github.com/davisvideochallenge/davis2017-evaluation
 Fixed commit: ac7c43fca936f9722837b7fbd337d284ba37004b
@@ -11,4 +11,6 @@ Verified line locators:
 - L122-L135: _seg2bmap signature and docstring specifying width <= seg.shape[1], height <= seg.shape[0]
 - L150-L152: size & aspect-ratio guard using unparenthesized bitwise | precedence
 - L167-L170: same-size branch vs resize allocation np.zeros((height, width))
+- L154-L165: neighbor comparisons and boundary overrides
+- L171-L173: column first, row second, filter by boundary mask
 - L174-L176: j and i index formulas and bmap[j, i] = 1 write statement
