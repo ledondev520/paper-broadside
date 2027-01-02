@@ -8,6 +8,7 @@ against a tiny tensor-like model. No third-party package is imported.
 from __future__ import annotations
 
 import ast
+from fractions import Fraction
 import hashlib
 import json
 import urllib.request
@@ -60,8 +61,8 @@ class FakeCount:
 
     def __setitem__(self, key, value):
         indices, _column = key
-        # This models PyTorch advanced-index assignment. Duplicate destinations
-        # receive the last RHS value, so the old expression cannot accumulate.
+        # In this stand-in, duplicate destinations
+        # receive identical RHS values. No backend write order is assumed.
         for index, new_value in zip(indices.values, value.values):
             self.values[index] = new_value
 
@@ -97,6 +98,12 @@ def fetch(commit):
     url = BASE.format(commit, PATH)
     with urllib.request.urlopen(url, timeout=30) as response:
         source = response.read()
+    expected = {
+        OLD_COMMIT: "f83c5e876bcdc67ff34774759385b2b70a53ce5ddaa39ea93faa7488989cb151",
+        FIX_COMMIT: "2e16ecba7cb81a3982f1999a2a9a42f11f079f5970eea8b04cecd57854ed5078",
+    }
+    if hashlib.sha256(source).hexdigest() != expected[commit]:
+        raise ValueError("unexpected source digest")
     return url, source
 
 
@@ -139,6 +146,15 @@ def main():
     expected = [0] * N_ITEMS
     for item in ITEMS:
         expected[item] += 1
+    for result in (old, fixed):
+        maximum, = result["max_cnt"]
+        assert maximum == max(result["counts"])
+        result["sample_scores_by_id"] = {
+            str(i): str(Fraction(result["counts"][i], maximum)) for i in sorted(set(ITEMS))
+        }
+    assert old["sample_scores_by_id"] == {"3": "1", "5": "1", "7": "1"}
+    assert fixed["counts"] == expected
+    assert fixed["sample_scores_by_id"] == {"3": "1", "5": "2/3", "7": "1/3"}
     out = {
         "ast": "stdlib ast.parse + exec of pinned upstream Pop.calculate_loss",
         "batch_item_ids": ITEMS,
