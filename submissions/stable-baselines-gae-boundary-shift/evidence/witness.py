@@ -108,9 +108,13 @@ def run_bug(function, case, gamma=0.9, lam=0.8):
     return list(segment["adv"]), list(segment["tdlamret"])
 
 
+def episode_starts(dones):
+    return [True] + dones[:-1] if dones else []
+
+
 def run_fixed(function, case, gamma=0.9, lam=0.8):
     segment = {
-        "episode_starts": Vector(([True] + list(case["dones"][:-1])) if case["dones"] else []),
+        "episode_starts": Vector(episode_starts(case["dones"])),
         "vpred": Vector(case["vpred"]),
         "nextvpred": case["nextvpred"],
         "rewards": Vector(case["rewards"]),
@@ -127,7 +131,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream", required=True, help="path to the pre-fix upstream utils.py")
     parser.add_argument("--fixed-upstream", help="optional path to the fixed upstream utils.py")
-    parser.add_argument("--output", default="witness-results.json")
+    parser.add_argument("--output", default=Path(__file__).with_name("witness-results.json"))
     args = parser.parse_args()
 
     upstream = Path(args.upstream)
@@ -144,7 +148,7 @@ def main() -> int:
         if fixed_sha != EXPECTED_FIXED_SHA256:
             raise SystemExit(f"fixed SHA-256 mismatch: {fixed_sha} != {EXPECTED_FIXED_SHA256}")
         fixed_fn, fixed_line, fixed_end = extract_function(fixed_path, "add_vtarg_and_adv")
-        fixed_meta = {"path_name": fixed_path.name, "sha256": fixed_sha, "commit": FIX_COMMIT, "line_start": fixed_line, "line_end": fixed_end}
+        fixed_meta = {"path_name": "utils.py", "sha256": fixed_sha, "commit": FIX_COMMIT, "line_start": fixed_line, "line_end": fixed_end}
 
     cases = [
         {"name": "normal_nonterminal", "rewards": [1.0, 2.0], "dones": [False, False], "vpred": [0.5, 0.7], "nextvpred": 0.9},
@@ -160,6 +164,15 @@ def main() -> int:
         bug_adv, bug_ret = run_bug(bug_fn, case)
         bug_adv = rounded(bug_adv)
         item = {"name": case["name"], "expected_advantage": expected, "buggy_advantage": bug_adv, "buggy_tdlamret": rounded(bug_ret), "bug_matches_reference": bug_adv == expected}
+        ends = list(map(int, case["dones"]))
+        starts = list(map(int, episode_starts(case["dones"])))
+        item.update(step_end_done=ends, episode_starts=starts,
+                    old_continuation=[1 - x for x in (ends + [0])[1:]],
+                    fixed_continuation=[1 - x for x in (starts + [0])[1:]])
+        if case["name"] == "terminal_internal":
+            assert ends == [0, 1, 0] and starts == [1, 0, 1]
+            assert item["old_continuation"] == [0, 1, 1]
+            assert item["fixed_continuation"] == [1, 0, 1]
         if bug_adv != expected:
             mismatch_cases.append(case["name"])
         if fixed_fn is not None:
@@ -192,7 +205,7 @@ def main() -> int:
     payload = {
         "witness": "AST extraction and execution of Stable-Baselines add_vtarg_and_adv",
         "bug_commit": BUG_COMMIT,
-        "upstream": {"path_name": upstream.name, "sha256": actual_sha, "line_start": bug_line, "line_end": bug_end},
+        "upstream": {"path_name": "utils.py", "sha256": actual_sha, "line_start": bug_line, "line_end": bug_end},
         "fixed": fixed_meta,
         "gamma": 0.9,
         "lambda": 0.8,
