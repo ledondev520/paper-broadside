@@ -11,6 +11,8 @@ import hashlib
 import json
 import math
 import urllib.request
+import pathlib
+import sys
 
 
 BASE = "https://raw.githubusercontent.com/haotian-liu/LLaVA/"
@@ -77,6 +79,7 @@ def run_case(split_list, get_chunk, length, workers, worker_index):
 
 
 def main():
+    output_path = pathlib.Path(sys.argv[sys.argv.index("--output") + 1]) if "--output" in sys.argv else pathlib.Path(__file__).with_name("witness-output.txt")
     output = {"repository": "haotian-liu/LLaVA", "old_commit": OLD, "fix_commit": FIX, "files": {}}
     for name, meta in FILES.items():
         old_split, old_get = extract_functions(download(OLD, meta["path"], meta["old_sha256"]))
@@ -93,7 +96,18 @@ def main():
             "old": [run_case(old_split, old_get, *case) for case in cases],
             "fixed": [run_case(fix_split, fix_get, *case) for case in cases],
         }
-    print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
+    for file_result in output["files"].values():
+        old = file_result["old"]
+        fixed = file_result["fixed"]
+        if "selected_error" not in old[0] or "selected_error" not in old[1] or "split_error" not in old[3]:
+            raise AssertionError("old shard boundary did not reproduce")
+        if len(fixed[0]["chunk_lengths"]) != 4 or len(fixed[3]["chunk_lengths"]) != 3:
+            raise AssertionError("fixed shard count did not cover all workers")
+        if "selected_error" in fixed[0] or "split_error" in fixed[3]:
+            raise AssertionError("fixed shard boundary still fails")
+    payload = json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    output_path.write_text(payload, encoding="utf-8")
+    print(payload, end="")
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ LLaVA 的四个 VQA 入口把题目分给 n 个 worker。5 题/4 worker 时旧�
 
 - 本次没有重跑 GPU 推理、没有访问私人数据，也没有把修复 PR 当作已合并。影响范围仅能确定为调用尾部 worker 或空题集时的入口崩溃，实际历史批次是否触发要看其题数、worker 数和命令参数。
 - 修订前版本已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡核验；本轮页面复核由主代理统一收口。
-- 本调查只使用当前 Codex（GPT-6.3 Astra），没有调用 Claude。无与 LLaVA 作者团队的已知利益关系。固定修复提交为 `f65da796ec0a50bbd01a17218affb6e8341ace60`。操作者本人需在批次记录绑定新投稿 SHA，并确认正文、8 份附件、互动与分享卡、公开同意、利益关系及 MITNC-1.0（No Claude）/CC BY 4.0 许可，本子任务不代为勾选。
+- 本调查只使用当前 Codex（GPT-6.3 Astra），没有调用 Claude。无与 LLaVA 作者团队的已知利益关系。固定修复提交为 `f65da796ec0a50bbd01a17218affb6e8341ace60`。本人核对范围覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡；附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏。操作者本人仍需在批次记录绑定新投稿 SHA，并确认公开同意、利益关系及 MITNC-1.0（No Claude）/CC BY 4.0 许可，本子任务不代为勾选。
 
 ### 附件清单、许可与 AI 参与披露
 
@@ -70,4 +70,14 @@ LLaVA 的四个 VQA 入口把题目分给 n 个 worker。5 题/4 worker 时旧�
 | [`evidence/share-card.txt`](evidence/share-card.txt) | 本地 Astro `/contribute/` 复制证据卡原文 | 本次原创文档，按 `MITNC-1.0`（No Claude）提供 |
 | [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) | 本地 Astro `/contribute/` 三步互动核验记录 | 本次原创文档，按 `MITNC-1.0`（No Claude）提供 |
 
-正文只保留短小的原创描述与定位链接，没有粘贴第三方源码片段、整页 PDF 文本、题目原文或图片。证据文件不含本机路径、用户名、密钥或私人信息。
+正文只保留短小的原创描述与定位链接，没有粘贴第三方源码片段、整页 PDF 文本、题目原文或图片。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。证据文件不含本机路径、用户名、密钥或私人信息。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/haotian-liu/LLaVA/blob/f65da796ec0a50bbd01a17218affb6e8341ace60/llava/eval/model_vqa.py#L21-L21
+定位 f65da79，model_vqa.py 第 21–21 行
+批注 修复版显式按 worker 数生成切片，空尾片仍占用位置，尾部 worker 可以索引。
+~~~
+⟦    return [lst[i * chunk_size:(i + 1) * chunk_size] for i in range(n)]⟧
+~~~
