@@ -17,4 +17,5 @@
 见证范围
 - evidence/witness.py 只用 Python 标准库，在线下载并校验两版文件的 SHA-256，以 ast 提取并直接执行真实 KoLeoLoss 类的 pairwise_NNs_inner 与 forward（PairwiseDistance 按 PyTorch 公式 norm(x1-x2+eps, p=2) 建模）。
 - 正交对照 [[1,0],[0,1]] 下两版均返回 [1,0]；反向反例 [[1,0],[-1,0]] 下当前 main 返回 [0,0]（首点选回自身、损失显著放大），开放 PR #603 返回 [1,0]。
+- 增加 (0,1) 后两版均选 [2,2,0]，前两行的最大候选点积为 0。
 - 未运行 GPU 预训练或下游任务，不外推论文主表分数或排名变化。

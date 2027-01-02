@@ -10,6 +10,7 @@ on a minimal tensor stub (zero external dependencies, zero bundled source).
 import ast
 import contextlib
 import hashlib
+from functools import lru_cache
 import json
 import math
 import urllib.request
@@ -170,6 +171,7 @@ class FakeNN:
     PairwiseDistance = FakePairwiseDistance
 
 
+@lru_cache(maxsize=2)
 def load_koleo(url, expected_sha256):
     request = urllib.request.Request(url, headers={"User-Agent": "paper-broadside-witness"})
     source = urllib.request.urlopen(request, timeout=30).read()
@@ -243,7 +245,19 @@ def main():
     assert buggy_anti["indices"] == [0, 0]
     assert fixed_anti["indices"] == oracle_anti == [1, 0]
 
+    three = antipodal + [[0.0, 1.0]]
+    oracle_three = oracle_neighbors(three)
+    main_three = run_case(BUGGY_URL, BUGGY_SHA256, three)
+    pr_three = run_case(FIXED_URL, FIXED_SHA256, three)
+    assert main_three["indices"] == pr_three["indices"] == oracle_three == [2, 2, 0]
+    maxima = [max(sum(a*b for a, b in zip(x, y)) for j, y in enumerate(three) if j != i)
+              for i, x in enumerate(three)]
+    assert maxima == [0.0, 0.0, 0.0]
     result = {
+        "three_point_control": {
+            "points": three, "max_other_dot": maxima, "oracle_indices": oracle_three,
+            "buggy_main": main_three, "open_pr603": pr_three,
+        },
         "orthogonal_control": {
             "points": orthogonal_control,
             "oracle_indices": oracle_ctrl,
