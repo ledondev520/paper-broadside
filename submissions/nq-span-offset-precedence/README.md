@@ -61,3 +61,14 @@ Natural Questions 允许答案记录 HTML byte 偏移或文档 token 偏移，�
 - [`evidence/share-card.txt`](evidence/share-card.txt) 是本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。
 - [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) 记录本地 Astro `/contribute/` 页面三步互动与复制实测结果。
 - [`evidence/word-counts.json`](evidence/word-counts.json) 由 Python `len(body)` 生成，逐段核对前七个 H2 的字符数。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/google-research-datasets/natural-questions/blob/fb26a3073b1fe636c97302890a27b491d6530130/eval_utils.py#L150-L151
+定位 fb26a307，eval_utils.py 第 150–151 行
+批注 第 145–147 行字节边界相等才直接返回真。不相等时还可继续按词元比较，见第 153–155 行。
+~~~
+⟦if⟧ ((span_a.start_token_idx >= 0 and span_a.end_token_idx >= 0) and
+    (span_b.start_token_idx >= 0 and span_b.end_token_idx >= 0)):
+~~~

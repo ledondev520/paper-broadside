@@ -5,3 +5,8 @@ Natural Questions 允许答案记录 HTML byte 偏移或文档 token 偏移，�
 核对结果 · 标准库 AST 见证实际执行上游 `Span` 与 `nonnull_span_equal`。七组非空输入和一组空值边界均执行。byte 冲突但 token 相同的反例返回 `True`，独立 byte-first 计算为 `False`；byte 与 token 都冲突的新增对照中两者均为 `False`。
 证据边界 · 问题只在两边都带 byte 且 byte 不同、token 恰好相同的输入触发。格式说明虽写着“不期望同时提供两套”，代码仍接受它，标注记录也保存两套。token-only 预测不受影响。没有全量日志，不能估计分数或排名变化。若有意 token 兜底，需解释为何不同于 byte 优先规则。
 来源定位 · 论文 https://aclanthology.org/Q19-1026.pdf，PDF 第 8 页第 5.1 节 Definition 1；固定代码 https://github.com/google-research-datasets/natural-questions/blob/fb26a3073b1fe636c97302890a27b491d6530130/eval_utils.py，提交 `fb26a3073b1fe636c97302890a27b491d6530130`，第 125–157 行；格式说明 `nq_eval.py` 同提交第 55–63 行，长答案调用第 130–167 行、短答案调用第 209–210 行；README 同提交第 44–50、128–149 行。哈希和 HTTP 200 见 `evidence/sources.json`。
+原文 · 代码
+⟦if⟧ ((span_a.start_token_idx >= 0 and span_a.end_token_idx >= 0) and
+    (span_b.start_token_idx >= 0 and span_b.end_token_idx >= 0)):
+批注　第 145–147 行字节边界相等才直接返回真。不相等时还可继续按词元比较，见第 153–155 行。
+fb26a307，eval_utils.py 第 150–151 行　https://github.com/google-research-datasets/natural-questions/blob/fb26a3073b1fe636c97302890a27b491d6530130/eval_utils.py#L150-L151
