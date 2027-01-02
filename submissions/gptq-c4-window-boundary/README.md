@@ -1,6 +1,3 @@
-Created At: 2026-12-31T16:57:41+08:00
-Completed At: 2026-12-31T16:57:47+08:00
-Showing lines 1-63 of 63
 # 新主张 · GPTQ（arXiv:2210.17323v2）
 
 ## 一句话标题
@@ -53,6 +50,8 @@ Python `randint(a,b)` 包含 `a` 和 `b`。要从长度 `n` 的序列截取长�
 
 本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，导出的完整分享文本与实测记录见 [evidence/share-card.txt](evidence/share-card.txt) 与 [evidence/interactive-card-record.md](evidence/interactive-card-record.md)。本稿由 OpenAI Codex（GPT-6.3 Astra）与操作者协作完成检索、核对、独立复验与互动卡实测，未调用 Claude。原创代码与文档采用 MITNC-1.0（No Claude），原创 JSON 元数据采用 CC BY 4.0；第三方材料仅保留固定链接与哈希，不重新授权。
 
+上游代码摘抄仅保留固定提交中三行原文并置于其原有许可语境，链接与批注用于核对，不重新授权 GPTQ 源码。
+
 ### 附件清单
 
 - [evidence/dedup-proof.txt](evidence/dedup-proof.txt)　四路实时查重精简记录。
@@ -66,3 +65,15 @@ Python `randint(a,b)` 包含 `a` 和 `b`。要从长度 `n` 的序列截取长�
 - [evidence/word-counts.json](evidence/word-counts.json)　七段字数硬校结果。
 - [evidence/LICENSE.txt](evidence/LICENSE.txt)　原创文件许可和 AI 披露。
 - [evidence/sha256-manifest.txt](evidence/sha256-manifest.txt)　自排除的交付文件 SHA-256 清单。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/IST-DASLab/gptq/blob/2d65066eeb06a5c9ff5184d8cebdf33662c67faf/datautils.py#L73-L75
+定位 2d65066e，datautils.py 第 73–75 行
+批注 长度检查允许等长文本，但随机起点上界仍减一，长度等于窗口时闭区间为空且最后合法起点永远不会被抽到。
+~~~
+            if trainenc.input_ids.shape[1] >= seqlen:
+                break
+        i = random.randint(0, ⟦trainenc.input_ids.shape[1] - seqlen - 1⟧)
+~~~
