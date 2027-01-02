@@ -63,3 +63,13 @@ https://arxiv.org/pdf/2307.16125v2 论文 v2，PDF 第 9 页第 3.4 节与第 4.
 - `evidence/share-card.txt`：本地 Astro `/contribute/` 导出的带名称原始复制文本；遮蔽名称仅用于另行回读，见 `evidence/interactive-card-record.md`。
 - `evidence/interactive-card-record.md`：本地 Astro `/contribute/` 三步互动实测与遮蔽名称可读性复核记录。
 - `evidence/http-check.txt`：论文 PDF、固定提交页和 raw 文件的 HTTP 200 核验。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/AILab-CVC/SEED-Bench/blob/77617150aa1f8606543b6976214efeafbaabe747/eval.py#L130
+定位 77617150，eval.py 第 130 行
+批注 对照第 116–119 行，写出的记录只有题号和预测。这里先取不到 gt，随后还要读 q_type_id。
+~~~
+pred, gt, data_type = item['prediction'], ⟦item['gt'], item['q_type_id']⟧
+~~~
