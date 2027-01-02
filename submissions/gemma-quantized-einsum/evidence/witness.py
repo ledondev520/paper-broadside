@@ -14,14 +14,15 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 import sys
+import urllib.request
 
 
 EINSUM = "BTD,NDH->BTNH"
 MODULE_NAME = "attention_proj"
 
 
-def load_helper(path: Path):
-  tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+def load_helper(raw, filename):
+  tree = ast.parse(raw.decode("utf-8"), filename=filename)
   helper = next(
       node
       for node in tree.body
@@ -31,7 +32,7 @@ def load_helper(path: Path):
   module = ast.Module(body=[helper], type_ignores=[])
   ast.fix_missing_locations(module)
   namespace = {"Sequence": Sequence}
-  exec(compile(module, path.name, "exec"), namespace)
+  exec(compile(module, filename, "exec"), namespace)
   return namespace[helper.name], tree
 
 
@@ -63,7 +64,7 @@ def resolve_call_argument(source: str) -> str:
   raise RuntimeError(f"unexpected call argument: {source}")
 
 
-def quantize_demo(x: list[list[list[float]]], pattern_axes: bool) -> list[list[list[float]]]:
+def quantize_demo(x: list[list[list[float]]], pattern_axes: bool):
   """Pure-stdlib equivalent of the two per-channel scale reductions."""
   n_size = len(x)
   d_size = len(x[0])
@@ -91,7 +92,8 @@ def quantize_demo(x: list[list[list[float]]], pattern_axes: bool) -> list[list[l
         row.append(q / scale)
       rows.append(row)
     result.append(rows)
-  return result
+  groups = maxima if pattern_axes else [maxima_by_h]
+  return result, [7.0 / peak for row in groups for peak in row]
 
 
 def max_abs_diff(a: list[list[list[float]]], b: list[list[list[float]]]) -> float:
@@ -104,21 +106,29 @@ def max_abs_diff(a: list[list[list[float]]], b: list[list[list[float]]]) -> floa
 
 
 def main() -> int:
-  if len(sys.argv) != 3:
-    print("usage: witness.py BASE_SOURCE FIXED_SOURCE", file=sys.stderr)
-    return 2
-  base = Path(sys.argv[1])
-  fixed = Path(sys.argv[2])
+  if len(sys.argv) not in (1, 3):
+    raise SystemExit("usage: witness.py [BASE_SOURCE FIXED_SOURCE]")
+  specs = json.loads(Path(__file__).with_name("sources.json").read_text())
   outputs = []
-  for label, path in (("base", base), ("fixed", fixed)):
-    helper, tree = load_helper(path)
+  for i, (label, key) in enumerate((("base", "upstream_base"), ("fixed", "upstream_fix")), 1):
+    spec = specs[key]
+    filename = spec["file"]
+    if len(sys.argv) == 3:
+      raw = Path(sys.argv[i]).read_bytes()
+    else:
+      url = f"https://raw.githubusercontent.com/google-deepmind/gemma/{spec['commit']}/{filename}"
+      with urllib.request.urlopen(url, timeout=30) as response:
+        raw = response.read()
+    if hashlib.sha256(raw).hexdigest() != spec["sha256"]:
+      raise ValueError("unexpected source digest")
+    helper, tree = load_helper(raw, filename)
     argument_source = call_argument_source(tree)
     argument_value = resolve_call_argument(argument_source)
     outputs.append(
         {
             "label": label,
-            "file": path.name,
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "file": filename,
+            "sha256": spec["sha256"],
             "call_argument_ast": argument_source,
             "call_argument_value": argument_value,
             "helper_result": list(helper(argument_value)) if helper(argument_value) is not None else None,
@@ -129,9 +139,15 @@ def main() -> int:
       [[0.1, 1.0], [0.2, 1.2]],
       [[8.0, 0.3], [7.0, 0.4]],
   ]
-  pattern = quantize_demo(weights, pattern_axes=True)
-  fallback = quantize_demo(weights, pattern_axes=False)
+  pattern, per_nh = quantize_demo(weights, pattern_axes=True)
+  fallback, per_h = quantize_demo(weights, pattern_axes=False)
+  assert [item["helper_result"] for item in outputs] == [None, [1]]
+  assert per_nh == [7 / m for m in (0.2, 1.2, 8., 0.4)]
+  assert per_h == [7 / m for m in (8., 1.2)]
+  assert max_abs_diff(pattern, fallback) == 0.2
   payload = {
+      "scales_by_N_then_H": per_nh,
+      "scales_by_H": per_h,
       "einsum": EINSUM,
       "module_name": MODULE_NAME,
       "ast_helper_runs": outputs,

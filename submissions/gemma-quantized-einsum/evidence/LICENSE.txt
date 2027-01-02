@@ -4,4 +4,4 @@ https://github.com/stlin256/paper-broadside/blob/main/LICENSE
 本投稿包的原创结构化元数据采用 CC BY 4.0：
 https://github.com/stlin256/paper-broadside/blob/main/DATA-LICENSE.md
 
-第三方 Gemma 代码和论文不随本投稿包重新授权，只保留固定 HTTPS 链接、版本定位和 SHA-256。Gemma 仓库原许可见其仓库 LICENSE 文件。
+第三方 Gemma 代码和论文不随本投稿包重新授权，正文及生成的分享卡中的短摘抄保留原许可和语境。Gemma 仓库原许可见其仓库 LICENSE 文件。

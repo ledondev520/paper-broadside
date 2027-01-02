@@ -3,7 +3,7 @@
     {
       "call_argument_ast": "self.wrapped.name",
       "call_argument_value": "attention_proj",
-      "file": "_quantization.base.py",
+      "file": "gemma/peft/_quantization.py",
       "helper_result": null,
       "label": "base",
       "sha256": "0df88ac4a1de58ef76d6bd8b651755f588aaf36c98016e5e889b6610e87e9fef"
@@ -11,7 +11,7 @@
     {
       "call_argument_ast": "einsum_str",
       "call_argument_value": "BTD,NDH->BTNH",
-      "file": "_quantization.fixed.py",
+      "file": "gemma/peft/_quantization.py",
       "helper_result": [
         1
       ],
@@ -88,5 +88,15 @@
         0.4
       ]
     ]
+  ],
+  "scales_by_H": [
+    0.875,
+    5.833333333333334
+  ],
+  "scales_by_N_then_H": [
+    35.0,
+    5.833333333333334,
+    0.875,
+    17.5
   ]
 }
