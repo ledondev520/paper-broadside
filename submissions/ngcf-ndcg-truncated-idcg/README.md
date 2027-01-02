@@ -73,3 +73,13 @@ Python 3.12.16 实跑结果保存于 [evidence/results.json](evidence/results.js
 - [evidence/word-counts.json](evidence/word-counts.json)：七项必填区的 Python `len(body.strip())` 字符数。
 - [evidence/share-card.txt](evidence/share-card.txt)：本地 Astro `/contribute/` 导出的带名称原始复制文本（遮蔽名称仅用于另行回读）。
 - [evidence/interactive-card-record.md](evidence/interactive-card-record.md)：本地 Astro `/contribute/` 三步互动与复制实测记录。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/xiangwang1223/neural_graph_collaborative_filtering/blob/a718a4f2df7c3942ca0df6759926975762c61eed/NGCF/utility/metrics.py#L68
+定位 a718a4f2，metrics.py 第 68 行
+批注 只重排传入的 r。若候选已按最大 K 截断，截掉的正例不会进入这个理想排序。
+~~~
+dcg_max = dcg_at_k(⟦sorted(r, reverse=True)⟧, k, method)
+~~~
