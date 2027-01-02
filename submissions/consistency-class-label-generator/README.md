@@ -68,3 +68,14 @@ Diffusers 的类条件管线省略 `class_labels` 时会随机采样标签。旧
 ### AI 参与与声明边界
 
 本稿由 OpenAI Codex（GPT-6.3 Astra）参与检索、PDF 核对、固定提交校验、标准库 AST witness 编写和文字整理，未调用 Claude。原创 Markdown、脚本与结构化记录按 MITNC-1.0（No Claude）提供，原创结构化数据按 CC BY 4.0 提供；Diffusers 代码仍按 Apache-2.0 处理，论文仅引用公开链接。操作者确认声明发布在对应 PR 讨论中。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/huggingface/diffusers/blob/a3159a156ea2e7de15ec981de18517ead8ba8a36/src/diffusers/pipelines/consistency_models/pipeline_consistency_models.py#L141-L142
+定位 a3159a15，pipeline_consistency_models.py 第 141–142 行
+批注 旧版 prepare_class_labels 未接收 generator，调用 torch.randint 时直接使用全局 RNG，忽略外部传入的随机种子。
+~~~
+# TODO: should use generator here? int analogue of randn_tensor is not exposed in ...utils
+class_labels = ⟦torch.randint(0, self.unet.config.num_class_embeds, size=(batch_size,))⟧
+~~~
