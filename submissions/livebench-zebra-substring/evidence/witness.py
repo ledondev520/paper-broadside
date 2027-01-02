@@ -9,6 +9,7 @@ prompts or source excerpts.
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import json
 import re
@@ -40,32 +41,49 @@ def load_pinned_function():
     ast.fix_missing_locations(module)
     namespace = {"re": re}
     exec(compile(module, "zebra_puzzle_utils.py", "exec"), namespace)
-    return namespace[node.name], actual
+    original = namespace[node.name]
+    # Counterfactual: keep only equality, preserving parsing and aggregation.
+    strict = copy.deepcopy(node)
+    condition, = [n for n in ast.walk(strict) if isinstance(n, ast.If) and n.lineno == 115]
+    alternatives = condition.test.values[1]
+    assert isinstance(alternatives.op, ast.Or)
+    equal, contains = alternatives.values
+    assert isinstance(equal.ops[0], ast.Eq) and isinstance(contains.ops[0], ast.In)
+    condition.test.values[1] = equal
+    exec(compile(ast.Module(body=[strict], type_ignores=[]), "strict-control", "exec"), namespace)
+    return original, namespace[node.name], actual
 
 
 def main():
-    scorer, source_hash = load_pinned_function()
-    ground_truth = "1, alpha, beta, gamma"
+    scorer, strict, source_hash = load_pinned_function()
+    four = "1, alpha, beta, gamma"
     cases = [
-        ("normal exact control", "<solution>1, alpha, beta, gamma</solution>", 1.0),
-        ("minimal wrong first item", "<solution>10, alpha, beta, gamma</solution>", 0.0),
-        ("single-item boundary", "<solution>20</solution>", 0.0),
+        ("exact", four, four, 4, 4),
+        ("wrong first digit", four, "10, alpha, beta, gamma", 4, 3),
+        ("single", "2", "20", 1, 0),
+        ("bonus", "alpha, 1", "alpha, 10", 2, 1),
+        ("unrelated digit", "alpha, 1", "alpha, 20", 1, 1),
     ]
     results = []
-    for name, answer, expected in cases:
-        observed = scorer(ground_truth if name != "single-item boundary" else "2", answer)
+    for name, truth, answer, matches, exact in cases:
+        tagged = f"<solution>{answer}</solution>"
+        total = len(truth.split(","))
+        observed = scorer(truth, tagged)
+        control = strict(truth, tagged)
+        for score, count in [(observed, matches), (control, exact)]:
+            assert score == 0.5 * (count / total) + 0.5 * (count == total)
         results.append({
-            "case": name,
-            "expected_semantic_score": expected,
-            "observed_upstream_score": observed,
-            "pass": observed == expected,
+            "case": name, "synthetic_truth": truth, "answer": answer, "total": total,
+            "upstream_matches": matches, "strict_matches": exact,
+            "observed_upstream_score": observed, "strict_control_score": control,
+            "upstream_bonus": 0.5 * (matches == total), "strict_bonus": 0.5 * (exact == total),
         })
     print(json.dumps({
         "source_url": SOURCE_URL,
         "source_sha256": source_hash,
         "function": "zebra_puzzle_process_results",
         "results": results,
-        "finding": "The two wrong numeric answers are accepted because gt_word in llm_word has no token boundary.",
+        "finding": "Wrong numeric prefixes are accepted because gt_word in llm_word has no token boundary.",
     }, indent=2, sort_keys=True))
 
 
