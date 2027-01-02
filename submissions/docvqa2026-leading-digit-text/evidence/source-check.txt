@@ -22,4 +22,4 @@
 
 复核命令（已实际运行）
 - PYTHONDONTWRITEBYTECODE=1 python3 -B evidence/witness.py --upstream <固定 commit 的 eval_utils.py>
-- 结果见 witness-output.json。13 个控制用例无失败，唯一指定反例按论文 ANLS 为 true，而上游函数返回 false。
+- 结果见 witness-output.json。15 个对照通过。数字开头文本与混合候选两例均未调用文本相似度评分。

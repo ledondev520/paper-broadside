@@ -127,7 +127,23 @@ def main():
     relaxed_ok, relaxed_similarity = _paper_relaxed_expected(
         "2024 report", "2024 reports"
     )
+    text_ok, similarity = _paper_relaxed_expected("experiments", "experiment")
+    assert text_ok and similarity == 10 / 11
+    calls = []
+    original = ns["is_string_correct"]
+
+    def trace(prediction, ground_truths, threshold):
+        calls.append({"candidates": ground_truths, "threshold": threshold})
+        return original(prediction, ground_truths, threshold)
+
+    ns["is_string_correct"] = trace
     cases = [
+        _case("text_alone", "FINAL ANSWER: experiments", "experiment", text_ok,
+              "10/11 exceeds 0.9"),
+        _case("mixed_candidates", "FINAL ANSWER: experiments", ["experiment", "2024"], text_ok,
+              "same text candidate with an additional numeric alternative", finding=True),
+        _case("strict_win_in_mixed_list", "FINAL ANSWER: 2024", ["experiment", "2024"], True,
+              "a strict match returns before the numeric fallback guard"),
         _case("strict_numeric_match", "FINAL ANSWER: 50 kg", "50 kg", True,
               "numeric value and unit are identical"),
         _case("strict_numeric_unit_mismatch", "FINAL ANSWER: 50 g", "50 kg", False,
@@ -162,16 +178,20 @@ def main():
 
     results = []
     for item in cases:
+        calls.clear()
         actual, extracted = evaluate(item["raw_prediction"], item["ground_truth"])
         passed = actual == item["expected"]
         results.append({
             **item,
             "actual": actual,
+            "relaxed_calls": calls.copy(),
             "extracted": extracted,
             "pass": passed,
         })
 
     leading = next(x for x in results if x["name"] == "leading_digit_text_false_negative")
+    assert results[0]["relaxed_calls"] == [{"candidates": ["experiment"], "threshold": 0.9}]
+    assert not any(item["relaxed_calls"] for item in [results[1], results[2], leading])
     controls = [x for x in results if not x["finding"]]
     finding_cases = [x for x in results if x["finding"]]
     control_failures = [x for x in controls if not x["pass"]]
@@ -185,7 +205,7 @@ def main():
         "leading_digit_text": leading,
         "all_cases": results,
     }, ensure_ascii=False, indent=2))
-    if control_failures or len(confirmed_findings) != 1:
+    if control_failures or len(confirmed_findings) != 2:
         raise SystemExit(1)
 
 

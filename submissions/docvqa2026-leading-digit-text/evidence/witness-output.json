@@ -1,9 +1,24 @@
 {
   "upstream_sha256": "3081f538386e76a79de27af30de18cee36a48188a0832c3e858359a11d404ea1",
-  "case_count": 14,
-  "control_case_count": 13,
+  "case_count": 17,
+  "control_case_count": 15,
   "control_failures": [],
   "confirmed_findings": [
+    {
+      "name": "mixed_candidates",
+      "raw_prediction": "FINAL ANSWER: experiments",
+      "ground_truth": [
+        "experiment",
+        "2024"
+      ],
+      "expected": true,
+      "reason": "same text candidate with an additional numeric alternative",
+      "finding": true,
+      "actual": false,
+      "relaxed_calls": [],
+      "extracted": "experiments",
+      "pass": false
+    },
     {
       "name": "leading_digit_text_false_negative",
       "raw_prediction": "FINAL ANSWER: 2024 report",
@@ -12,6 +27,7 @@
       "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
       "finding": true,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "2024 report",
       "pass": false
     }
@@ -24,10 +40,60 @@
     "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
     "finding": true,
     "actual": false,
+    "relaxed_calls": [],
     "extracted": "2024 report",
     "pass": false
   },
   "all_cases": [
+    {
+      "name": "text_alone",
+      "raw_prediction": "FINAL ANSWER: experiments",
+      "ground_truth": "experiment",
+      "expected": true,
+      "reason": "10/11 exceeds 0.9",
+      "finding": false,
+      "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "experiment"
+          ],
+          "threshold": 0.9
+        }
+      ],
+      "extracted": "experiments",
+      "pass": true
+    },
+    {
+      "name": "mixed_candidates",
+      "raw_prediction": "FINAL ANSWER: experiments",
+      "ground_truth": [
+        "experiment",
+        "2024"
+      ],
+      "expected": true,
+      "reason": "same text candidate with an additional numeric alternative",
+      "finding": true,
+      "actual": false,
+      "relaxed_calls": [],
+      "extracted": "experiments",
+      "pass": false
+    },
+    {
+      "name": "strict_win_in_mixed_list",
+      "raw_prediction": "FINAL ANSWER: 2024",
+      "ground_truth": [
+        "experiment",
+        "2024"
+      ],
+      "expected": true,
+      "reason": "a strict match returns before the numeric fallback guard",
+      "finding": false,
+      "actual": true,
+      "relaxed_calls": [],
+      "extracted": "2024",
+      "pass": true
+    },
     {
       "name": "strict_numeric_match",
       "raw_prediction": "FINAL ANSWER: 50 kg",
@@ -36,6 +102,7 @@
       "reason": "numeric value and unit are identical",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [],
       "extracted": "50 kg",
       "pass": true
     },
@@ -47,6 +114,7 @@
       "reason": "numeric value matches but unit does not",
       "finding": false,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "50 g",
       "pass": true
     },
@@ -58,6 +126,7 @@
       "reason": "same calendar date after normalization",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [],
       "extracted": "2024-01-01",
       "pass": true
     },
@@ -69,6 +138,14 @@
       "reason": "different calendar dates",
       "finding": false,
       "actual": false,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "jan 1 2024"
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "2024-01-02",
       "pass": true
     },
@@ -80,6 +157,7 @@
       "reason": "identical version-like strings",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [],
       "extracted": "1.2.3",
       "pass": true
     },
@@ -91,6 +169,7 @@
       "reason": "different version-like strings",
       "finding": false,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "1.2.4",
       "pass": true
     },
@@ -102,6 +181,14 @@
       "reason": "punctuation and case normalization leave identical text",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "macadam gravel"
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "Macadam & Gravel",
       "pass": true
     },
@@ -113,6 +200,7 @@
       "reason": "paper ANLS similarity is 0.916666666667, above 0.9",
       "finding": true,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "2024 report",
       "pass": false
     },
@@ -124,6 +212,15 @@
       "reason": "the best textual candidate is an exact match",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "macadam gravel",
+            "macadam gravel"
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "macadam gravel",
       "pass": true
     },
@@ -135,6 +232,14 @@
       "reason": "literal parsing falls back to the raw ground-truth string",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "answer"
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "answer",
       "pass": true
     },
@@ -146,6 +251,14 @@
       "reason": "both normalized strings are empty and ANLS is one",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            ""
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "",
       "pass": true
     },
@@ -157,6 +270,7 @@
       "reason": "the required extraction tag is absent",
       "finding": false,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "answer without marker",
       "pass": true
     },
@@ -168,6 +282,7 @@
       "reason": "non-string prediction is converted, then has no extraction tag",
       "finding": false,
       "actual": false,
+      "relaxed_calls": [],
       "extracted": "123",
       "pass": true
     },
@@ -179,6 +294,14 @@
       "reason": "date parser raises and relaxed text matching handles the text",
       "finding": false,
       "actual": true,
+      "relaxed_calls": [
+        {
+          "candidates": [
+            "not date"
+          ],
+          "threshold": 0.9
+        }
+      ],
       "extracted": "not a date",
       "pass": true
     }

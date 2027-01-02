@@ -1,38 +1,44 @@
-# DocVQA2026 评测器把“2024 report”错判成数字答案
+# DocVQA2026 的数字候选会让普通文本跳过相似度评分
 
 ## 一句话标题
 
-DocVQA2026 评测器把以数字开头的普通文本错判成数字答案。
+DocVQA2026 的数字候选会让普通文本跳过相似度评分
 
 ## 一分钟读懂
 
-DocVQA2026 让多模态模型回答文档图片问题。论文 v1 第 7 页规定，只有双方都能解释为“数字加单位”时才严格匹配，其他答案回到 ANLS。官方正则却把任何数字开头文本拆成数字和剩余字符串。预测 `2024 report`、参考 `2024 reports` 时，按论文公式得 `1-1/12=0.9167`，应过 0.9 阈值。代码先把 `report(s)` 当单位，单位不同就返回 false，跳过 ANLS。AST 见证稳定复现，完整测试集占比未知。
+文档问答允许文字答案有少量拼写差异。假设标准答案是 2024 reports，模型少写了末尾的 s，相似度仍有 11/12。固定脚本却把年份后的单词当成单位，直接判错。即使文字本身不带数字，另列一个数字候选也可能让这道题跳过文字评分。
 
 ## 原说法
 
-论文把评测写成两级流程。数字与单位、日期和版本先严格匹配，其他答案使用去标点、转小写、去冠词后的 ANLS，最大相似度超过 0.9 才算正确。官方 README 也把这套脚本称为本地评测器。
+论文把评测写成两级流程。数字与单位、日期和版本先严格匹配，其他答案使用去标点、转小写、去冠词后的 ANLS，论文给出的阈值为 0.9。官方 README 也把这套脚本称为本地评测器。
 
 ## 动手核对
 
-下载固定文件后在本目录运行 `PYTHONDONTWRITEBYTECODE=1 python3 -B evidence/witness.py --upstream <eval_utils.py>`，对照 `2024 report` 与 `2024 reports` 的 ANLS（`1-1/12`）和上游返回。
+输入 FINAL ANSWER: experiments，先只用 experiment 作标准答案，再把候选改为 ["experiment","2024"]。末尾多一个 s，相似度是 1−1/11。比较两次是否进入文本评分。另试 2024 report 对 2024 reports。
 
 ## 核对结果
 
-固定 commit 的 AST 见证覆盖 13 个正常、边界和异常控制分支，均与预期一致。唯一指定反例的论文预期是通过，原函数实测返回 false。`50 kg`、日期、版本和普通文字对照均正常，差异来自数字开头文本的误分类。
+单个文字候选时，10/11 超过实际传入的 0.9，答案通过。加入 2024 后，所有严格匹配都失败，程序直接判错。数字开头的单个文本例也被判错。换成严格命中 2024 时仍通过。
 
 ## 证据边界
 
-这证明评测函数存在可稳定触发的假阴性，不证明论文报告的整体分数已经改变。公开材料没有逐题预测和服务器日志，未知这类答案在测试集中的数量，也未知线上服务是否部署同一 commit。若数据集保证所有数字开头答案都是数量或日期，影响范围会缩小。
+两组模拟输入显示同一个提前返回分支。混合候选按逐项比较、取最佳文本匹配作对照，论文未必单列这种组合。没有逐题预测、候选分布或服务器版本，不能推算正式成绩。
 
 ## 来源定位
 
-论文固定版 [arXiv v1](https://arxiv.org/pdf/2609.25055v1.pdf) 第 6–8 页，§2.1，式（1）和 0.9 阈值。代码固定于 [VLR-CVC/DocVQA2026 commit f0cc620](https://github.com/VLR-CVC/DocVQA2026/tree/f0cc620b040e159380a2d9476608c54b5a774178)，`eval_utils.py` L27–L45、L70–L120、L123–L136。仓库 README L229–L259 说明答案格式和官方评测脚本。版本、页码、行号、文件哈希和实跑命令见 `evidence/source-check.txt`。
+https://arxiv.org/pdf/2609.25055v1.pdf 论文 v1 第 6–8 页 §2.1，式（1）和阈值。 https://github.com/VLR-CVC/DocVQA2026/blob/f0cc620b040e159380a2d9476608c54b5a774178/eval_utils.py#L27-L136 数值解析见第 27–45 行，严格比较和候选汇总见第 70–120 行，文本评分见第 123–136 行。
 
 ## 调查记录
 
+### 对照与复跑
+
+第 109–120 行为整组候选保留一个数值标志。只有所有严格匹配均失败时，该标志才决定是否提前返回。见证记录实际调用，单独的 experiment 进入第 134 行，阈值为 0.9（函数内部用大于等于），加入数字候选后不再调用。直接命中数字候选则先在第 113 行返回。两个相似度都严格大于 0.9，不依赖等号边界。
+
+从对应固定提交取得外部文件后，在投稿目录运行 `PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py --upstream eval_utils.py`。
+
 ### 核查主张
 
-本次只判断一个主张，固定版官方评测函数是否把不属于“数字加单位”的文本错误送入严格分支，并因此跳过论文规定的 ANLS 兜底。
+本次核对严格匹配均失败后，数值候选如何阻断普通文本的 ANLS 评分，分别考察数字开头的单条文本和含数字的混合候选。
 
 ### 版本与静态路径
 
@@ -44,15 +50,15 @@ DocVQA2026 让多模态模型回答文档图片问题。论文 v1 第 7 页规�
 
 ### AST 见证
 
-`evidence/witness.py` 只使用 Python 标准库。它通过 `--upstream` 读取外部固定文件，先校验 SHA-256，再用 `ast` 提取并执行真实的 `get_anls`、`is_string_correct`、`parse_magnitude_unit` 和 `evaluate_docvqa_prediction`。Levenshtein 与日期库只提供标准库替身，不改动上游函数体。用 `PYTHONDONTWRITEBYTECODE=1 python3 -B` 运行后，`evidence/witness-output.json` 记录 13 个控制用例无失败，以及唯一反例的预期、实测和抽取答案。未执行全量验证集、未提交 RRC、未宣称排行榜变化。
+`evidence/witness.py` 只使用 Python 标准库。它通过 `--upstream` 读取外部固定文件，先校验 SHA-256，再用 `ast` 提取并执行真实的 `get_anls`、`is_string_correct`、`parse_magnitude_unit` 和 `evaluate_docvqa_prediction`。Levenshtein 与日期库只提供标准库替身，不改动上游函数体。用 `PYTHONDONTWRITEBYTECODE=1 python3 -S` 运行后，`evidence/witness-output.json` 记录 15 个对照全部通过，两组差异及文本评分调用轨迹。未执行全量验证集、未提交 RRC、未宣称排行榜变化。
 
 ### 四重查重
 
-`evidence/dedup-proof.txt` 原样记录了本次实时查重。`paper-broadside/data/cases`、`paper-broadside/submissions`、根路径 registry.json 和全部 375 条上游 PR 标题，对唯一主题词均为零命中。已有 ST-VQA 材料中的通用 DocVQA 交叉引用已人工检查，内容是另一问题，未复用其主张或证据。
+`evidence/dedup-proof.txt` 原样记录了原稿查重。`paper-broadside/data/cases`、`paper-broadside/submissions`、根路径 registry.json 和全部 375 条上游 PR 标题，对唯一主题词均为零命中。已有 ST-VQA 材料中的通用 DocVQA 交叉引用已人工检查，内容是另一问题，未复用其主张或证据。
 
 ### 互动证据卡
 
-`evidence/interactive-card-record.md` 给出读者先算 ANLS、再查看代码输出的三步卡片记录。`evidence/share-card.txt` 是可单独传播的短文案。卡片只使用本稿原创文字和数字，不嵌入第三方源码或 PDF 页面。
+`evidence/interactive-card-record.md` 给出读者先算 ANLS、再查看代码输出的三步卡片记录。`evidence/share-card.txt` 是可单独传播的短文案。卡片随正文附上标明出处的短摘抄。
 
 ### 附件清单与许可
 
@@ -66,4 +72,19 @@ DocVQA2026 让多模态模型回答文档图片问题。论文 v1 第 7 页规�
 - `evidence/metadata.json`，投稿结构化元数据，原创 JSON，CC BY 4.0。
 - `evidence/LICENSE-MITNC-1.0.txt`、`evidence/LICENSE-CC-BY-4.0.txt`，原创代码文档与 JSON 元数据分层许可说明。
 
-不随稿复制上游代码、论文 PDF、数据集或测试答案。第三方材料只保留固定 HTTPS 链接、版本、位置和 SHA-256，原权利归其所有者。OpenAI Codex（GPT-6.3 Astra）参与检索、推导、AST 见证、查重和写稿，未使用 Claude。已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡实测，记录见 `evidence/interactive-card-record.md` 与 `evidence/share-card.txt`。
+不随稿提供上游文件、论文 PDF 或数据集。上游材料沿用原许可。OpenAI Codex（GPT-6.3 Astra）参与检索、推导、AST 见证、查重和写稿，未使用 Claude。本版复制卡和待测步骤见 `evidence/interactive-card-record.md` 与 `evidence/share-card.txt`。
+
+### 短摘抄许可与卡片核验
+
+上游短摘抄保留原许可与语境，不重新授权。复制卡中的同一摘抄也遵循原许可。正文和附件的原创许可仅适用于原创部分。本版由 Codex 复核，复制卡由仓库函数生成，待主代理浏览器复测。原稿查重和页码记录沿用原核查日期。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/VLR-CVC/DocVQA2026/blob/f0cc620b040e159380a2d9476608c54b5a774178/eval_utils.py#L119-L120
+定位 f0cc620b，eval_utils.py 第 119–120 行
+批注 任一候选被解析为数值且所有严格匹配都失败时，函数在文本相似度计算前返回。
+~~~
+    ⟦if gt_is_numeric:⟧
+        return False, extracted_answer
+~~~
