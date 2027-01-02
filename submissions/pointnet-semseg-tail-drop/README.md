@@ -73,3 +73,13 @@ python3 evidence/verify_pointnet_tail_drop.py --upstream <UPSTREAM_ROOT>/sem_seg
 - `evidence/word-counts.json` 七项必填区的 Python `len(body.strip())` 字符数
 
 未复制第三方 PDF、源码、数据或模型。所有路径均为相对路径，占位命令中的 `<UPSTREAM_ROOT>` 只表示操作者本地的固定提交目录。附件来源、公开权限、元数据和脱敏状态已由本次脚本扫描记录，最终本人确认仍待投稿人填写。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/charlesq34/pointnet/blob/2618f72bc1a0fd21b074096e748016960d44ef55/sem_seg/train.py#L246
+定位 2618f72b，train.py 第 246 行
+批注 评测按文件向下取整，49 块每批 24 块只形成两整批。第 204 行训练也这样算。
+~~~
+num_batches = ⟦file_size // BATCH_SIZE⟧
+~~~
