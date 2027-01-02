@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -77,11 +78,15 @@ def main() -> None:
         ("ASCII control", "উত্তর: 42", "42"),
         ("Bengali decimal digits", "উত্তর: ৪২", "42"),
     ):
+        matches = re.findall(r"\d+", response)
+        assert len(matches) == 1 and int(matches[0]) == int(target)
         extracted = parse_answer(response, "উত্তর")
         scored = score_mgsm(target, extracted)
         cases.append(
             {
                 "label": label,
+                "response": response,
+                "integer_count": len(matches),
                 "target": target,
                 "extracted": extracted,
                 "score": scored,
@@ -105,7 +110,7 @@ def main() -> None:
                 "sha256": digest,
                 "functions": locations,
                 "cases": cases,
-                "conclusion": "Unicode decimal digits are extracted but rejected against the ASCII target.",
+                "conclusion": "With one integer per response, Bengali digits are extracted but rejected against the ASCII target.",
             },
             ensure_ascii=False,
             sort_keys=True,
