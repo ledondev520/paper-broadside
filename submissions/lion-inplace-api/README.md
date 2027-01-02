@@ -2,11 +2,11 @@
 
 ## 一句话标题
 
-Lion 官方实现首步就传入无效 inplace 参数而报错
+Lion 旧版把不支持的 inplace 参数传给了 add_
 
 ## 一分钟读懂
 
-Lion 是把梯度方向压成等幅符号更新的优化器。论文第 2 页 Program 1 只要求先取符号、加权重衰减并乘学习率。Google Research 的 PyTorch 文件在提交 c7392f2 的第 81 行给 Tensor.add_ 传入 PyTorch 签名没有的 inplace 关键字，因此首次 step 稳定抛出 TypeError。标准库见证脚本执行了该版本的真实 step，修复提交 b21d6ce 则通过。影响限于这段旧提交的 PyTorch 实现。
+Lion 用梯度和动量决定参数更新方向。官方旧版在有梯度的第一次更新中，把 inplace 传给了不接受它的 add_。用按文档签名写的 FakeTensor 替身运行时，这一步报 TypeError。上游同时改了两个地方。只去掉这个关键字、保留原来的取符号方式也能更新。
 
 ## 原说法
 
@@ -14,15 +14,15 @@ Lion 是把梯度方向压成等幅符号更新的优化器。论文第 2 页 Pr
 
 ## 动手核对
 
-打开论文第 2 页、坏提交第 79–83 行和 PyTorch Tensor.add_ 文档。核对文档签名是否包含 inplace，再运行 `python3 evidence/witness.py`。坏提交应报告 TypeError，修复提交应报告 ok。
+查 Tensor.add_ 的文档签名。固定初值和梯度为 1、学习率 0.1、权重衰减 0，用同一替身依次运行旧版、仅删 inplace=True 且保留 torch.sign(update) 的对照、上游修复版。哪组能更新参数？
 
 ## 核对结果
 
-AST 找到坏提交第 81 行的 inplace=True，见证执行真实 Lion.step 时得到带 unexpected keyword 的 TypeError。修复提交第 81 行改用 sign_ 后运行通过。两份源码哈希均匹配固定提交。
+旧版在 FakeTensor.add_ 处抛出 TypeError，提示不接受 inplace。仅删除该参数后，参数值从 1 降至 0.9。上游同时改用原地取符号的版本也得到 0.9。
 
 ## 证据边界
 
-若使用接受额外关键字的自定义 Tensor 包装器，坏调用可能不报错。这里核对的是标准 PyTorch API 与官方源码，未安装 PyTorch 重跑训练，也没有量化该提交对论文表格或排名的影响。不能把运行失败延伸为论文结论造假。
+本次执行的是固定版本的 Lion.step，张量和优化器基类由标准库替身提供。没有安装真实 PyTorch 或复跑训练。自定义张量如果接受额外关键字，表现可能不同。
 
 ## 来源定位
 
@@ -40,9 +40,9 @@ AST 找到坏提交第 81 行的 inplace=True，见证执行真实 Lion.step 时
 
 ### 标准库见证
 
-`evidence/witness.py` 只使用 Python 标准库。它默认用 `urllib.request` 在线拉取坏版本和修复版本，检查 SHA-256，解析 AST 并执行两份真实 `Lion.step` 函数。为避免引入第三方依赖，脚本提供了最小 PyTorch API 双。该双严格实现文档所列的 `Tensor.add_(other, *, alpha=1)` 接口，并在收到额外 `inplace` 关键字时抛出同类 TypeError。见证输出保存在 `evidence/witness-output.txt`，结果是坏版本报错、修复版本通过。脚本支持可选 `--repo-path` 读取本地坏版本文件，但本次运行使用在线固定提交。
+`evidence/witness.py` 只使用 Python 标准库。它默认用 `urllib.request` 在线拉取坏版本和修复版本，检查 SHA-256，解析 AST 并执行两份真实 `Lion.step` 函数。为避免引入第三方依赖，脚本提供了最小 PyTorch API 替身。该替身严格实现文档所列的 `Tensor.add_(other, *, alpha=1)` 接口，并在收到额外 `inplace` 关键字时抛出同类 TypeError。见证输出保存在 `evidence/witness-output.txt`，结果是有梯度的旧版首步由 FakeTensor.add_ 抛出 TypeError，修复版通过。另从旧版第 81 行的调用节点只删掉 inplace 关键字，保留 torch.sign(update) 和学习率参数。初值 1、梯度 1、学习率 0.1、权重衰减 0 时，这组和修复版都更新至 0.9。脚本支持可选 `--repo-path` 读取本地坏版本文件，但本次运行使用在线固定提交。
 
-这项见证验证的是 API 调用能否进入一次优化步骤，不是完整训练复现。论文的 Program 1 不包含 `inplace` 这个框架级关键字，因而该错误不会改变算法公式，只会阻止坏版本的标准 PyTorch 执行。
+这项见证验证的是 API 调用能否进入一次优化步骤，不是完整训练复现。论文的 Program 1 不包含 `inplace` 这个框架级关键字，因而该错误不会改变算法公式，会在按文档签名建模的替身上阻止更新。
 
 ### 反向核查与未做项
 
@@ -61,9 +61,23 @@ PyTorch 一手文档给出的 `Tensor.add_` 签名只含 `other` 和 `alpha`。�
 | [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt) | 本地与在线查重命令输出 | 记录四重实时查重的零命中结果 | 原创调查记录，可公开，CC BY 4.0 |
 | [`evidence/link-check.txt`](evidence/link-check.txt) | 本次调查的公开链接检查 | 记录论文、源码和 API 文档链接的 HTTP 状态 | 原创调查记录，可公开，CC BY 4.0 |
 | [`evidence/format-check.txt`](evidence/format-check.txt) | Python 字数校验输出 | 记录八段结构的实测字数和代码围栏检查 | 原创调查记录，可公开，CC BY 4.0 |
-| [`evidence/share-card.txt`](evidence/share-card.txt) | 本地 Astro `/contribute/` 复制证据卡 | 保存三步互动卡复制回读全文 | 原创核验记录，可公开，MITNC-1.0（No Claude） |
-| [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) | 本地 Astro `/contribute/` 互动核验 | 记录表单零报错、三步切换与遮蔽可读性复核 | 原创核验记录，可公开，MITNC-1.0（No Claude） |
+| [`evidence/share-card.txt`](evidence/share-card.txt) | 站点复制文案生成函数 | 保存本版完整复制文案 | 原创部分适用 MITNC-1.0，摘抄保留原许可 |
+| [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) | 本地脚本核验 | 记录本版复制文案校验及待复测项 | 原创核验记录，可公开，MITNC-1.0（No Claude） |
 
 ### AI 与利益关系
 
-本次调查由当前 Codex（GPT-6.3 Astra）完成论文检索、源码定位、标准库见证脚本和文案起草，未调用 Claude。没有与论文作者、仓库维护者或 Paper Broadside 维护者的利益关系。已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡核验。
+本次调查由当前 Codex（GPT-6.3 Astra）完成论文检索、源码定位、标准库见证脚本和文案起草，未调用 Claude。本版复制文案由站点格式化函数生成，待主代理浏览器复测。
+
+### 本版许可与核对范围
+
+上游短摘抄及分享卡中的同一摘抄保留原许可与语境，仅供核对，不重新授权。本次由 Codex 修订、复算并生成分享卡。正文、摘抄、全部附件、互动步骤和分享卡的本人核对范围及利益关系以投稿人实际声明为准，本记录不代为确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/google/automl/blob/c7392f2bab3165244d1c565b66409fa11fa82367/lion/lion_pytorch.py#L81
+定位 c7392f2b，lion_pytorch.py 第 81 行
+批注 该关键字传给外层 add_，内层取符号调用只有一个实参。
+~~~
+        p.add_(torch.sign(update), alpha=-group['lr'], ⟦inplace=True⟧)
+~~~

@@ -13,8 +13,6 @@ import argparse
 import ast
 import collections
 import hashlib
-import importlib.util
-import io
 import sys
 import types
 import urllib.request
@@ -133,7 +131,18 @@ def add_call_info(source: str) -> tuple[int, bool]:
     raise AssertionError("Lion.step add_ call not found")
 
 
-def run_step(source: str) -> str:
+def keyword_control(source):
+    tree = ast.parse(source)
+    call, = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+             and n.lineno == 81 and isinstance(n.func, ast.Attribute) and n.func.attr == "add_"]
+    assert ast.unparse(call.args[0]) == "torch.sign(update)"
+    keyword, = [kw for kw in call.keywords if kw.arg == "inplace"]
+    assert ast.literal_eval(keyword.value) is True
+    call.keywords.remove(keyword)
+    return tree
+
+
+def run_step(source: str | ast.Module) -> str:
     install_torch_double()
     namespace = {"__name__": "lion_pytorch_witness"}
     exec(compile(source, "lion_pytorch.py", "exec"), namespace, namespace)
@@ -144,6 +153,7 @@ def run_step(source: str) -> str:
         optimizer.step()
     except TypeError as exc:
         return f"TypeError: {exc}"
+    assert parameter.value == 0.9
     return "ok"
 
 
@@ -165,19 +175,22 @@ def main() -> int:
         raise SystemExit("fix revision still contains inplace=True")
     bad_runtime = run_step(bad)
     good_runtime = run_step(good)
-    if not bad_runtime.startswith("TypeError:"):
+    control = run_step(keyword_control(bad))
+    assert control == "ok" and bad_line == good_line == 81
+    if not (bad_runtime.startswith("TypeError: FakeTensor.add_") and "inplace" in bad_runtime):
         raise SystemExit(f"bad revision did not fail: {bad_runtime}")
     if good_runtime != "ok":
         raise SystemExit(f"fix revision failed: {good_runtime}")
-    print("Lion PyTorch witness")
+    print("Lion.step with FakeTensor (no PyTorch runtime)")
     print(f"bad revision={BAD_COMMIT} source={bad_origin} sha256={BAD_SHA256}")
     print(f"bad AST line={bad_line} inplace=True")
     print(f"bad runtime={bad_runtime}")
+    print(f"control: remove only inplace=True, retain torch.sign(update), runtime={control}, parameter=0.9")
     print(f"fix revision={GOOD_COMMIT} source={good_origin} sha256={GOOD_SHA256}")
     print(f"fix AST line={good_line} inplace={good_inplace}")
     print(f"fix runtime={good_runtime}")
     print("paper algorithm check=Program 1 uses sign(update), then adds weight decay and scales by lr")
-    print("verdict=first Lion.step call is blocked by an unsupported Tensor.add_ keyword in bad revision")
+    print("verdict=with FakeTensor and a gradient, first Lion.step call is blocked by an unsupported Tensor.add_ keyword in bad revision")
     return 0
 
 
