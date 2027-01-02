@@ -125,7 +125,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Ground_Truth_Performance": 0.25,
           "Number_of_Examples_in_Evaluation_Set": 4
@@ -135,7 +135,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Evaluation_Set": "first.tsv",
           "Ground_Truth_Performance": 0.25,
@@ -150,7 +150,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Ground_Truth_Performance": 0.8,
           "Number_of_Examples_in_Evaluation_Set": 5
@@ -160,7 +160,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Evaluation_Set": "second.tsv",
           "Ground_Truth_Performance": 0.8,
@@ -177,7 +177,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Ground_Truth_Performance": 0.25,
           "Number_of_Examples_in_Evaluation_Set": 4
@@ -187,7 +187,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Evaluation_Set": null,
           "Ground_Truth_Performance": 0.25,
@@ -202,7 +202,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Ground_Truth_Performance": 0.8,
           "Number_of_Examples_in_Evaluation_Set": 5
@@ -212,7 +212,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Evaluation_Set": null,
           "Ground_Truth_Performance": 0.25,
@@ -231,7 +231,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Ground_Truth_Performance": 0.8,
           "Number_of_Examples_in_Evaluation_Set": 5
@@ -241,7 +241,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Evaluation_Set": "second.tsv",
           "Ground_Truth_Performance": 0.8,
@@ -256,7 +256,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Ground_Truth_Performance": 0.25,
           "Number_of_Examples_in_Evaluation_Set": 4
@@ -266,7 +266,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Evaluation_Set": "first.tsv",
           "Ground_Truth_Performance": 0.25,
@@ -283,7 +283,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Ground_Truth_Performance": 0.8,
           "Number_of_Examples_in_Evaluation_Set": 5
@@ -293,7 +293,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Evaluation_Set": null,
           "Ground_Truth_Performance": 0.8,
@@ -308,7 +308,7 @@
             0.1,
             0.3
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.5,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.25,
           "ARES_Prediction": 0.2,
           "Ground_Truth_Performance": 0.25,
           "Number_of_Examples_in_Evaluation_Set": 4
@@ -318,7 +318,7 @@
             0.7,
             0.9
           ],
-          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.9,
+          "ARES_LLM_Judge_Accuracy_on_Ground_Truth_Labels": 0.8,
           "ARES_Prediction": 0.8,
           "Evaluation_Set": null,
           "Ground_Truth_Performance": 0.8,

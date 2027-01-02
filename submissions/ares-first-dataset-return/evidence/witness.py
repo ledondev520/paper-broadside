@@ -6,6 +6,7 @@ import ast
 import hashlib
 import json
 import urllib.request
+from pathlib import Path
 
 OLD_COMMIT = "86f1c3d7d022de8fcaddb623bac758fb0c592507"
 FIX_COMMIT = "8396a800cd67d193e32c1c5241bc37dab6cc800d"
@@ -138,15 +139,15 @@ class FakeModel:
 
 
 # Internally consistent synthetic datasets:
-# A: CI=[0.1, 0.3] -> midpoint 0.2; 4 binary labels [1,0,0,0] -> ratio 0.25; accuracy 0.5
-# B: CI=[0.7, 0.9] -> midpoint 0.8; 5 binary labels [1,1,1,1,0] -> ratio 0.80; accuracy 0.9
+# A: CI=[0.1, 0.3] -> midpoint 0.2; 4 binary labels [1,0,0,0] -> ratio 0.25; accuracy 0.25
+# B: CI=[0.7, 0.9] -> midpoint 0.8; 5 binary labels [1,1,1,1,0] -> ratio 0.80; accuracy 0.8
 DATASET_A = {
     "name": "first.tsv",
     "ci": [0.1, 0.3],
     "expected_prediction": 0.2,
     "labels": [1, 0, 0, 0],
     "expected_ratio": 0.25,
-    "accuracy": 0.5,
+    "accuracy": 0.25,
     "all_null_labels": False,
 }
 DATASET_B = {
@@ -155,7 +156,7 @@ DATASET_B = {
     "expected_prediction": 0.8,
     "labels": [1, 1, 1, 1, 0],
     "expected_ratio": 0.8,
-    "accuracy": 0.9,
+    "accuracy": 0.8,
     "all_null_labels": False,
 }
 DATASET_NO_GT = {
@@ -323,7 +324,9 @@ def main():
         "ground_truth_false_control": {"old": old_no_gt[0], "fixed": fix_no_gt[0]},
         "assertions": assertions,
     }
-    print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
+    rendered = json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    Path(__file__).with_name("witness-output.txt").write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
 
 
 if __name__ == "__main__":

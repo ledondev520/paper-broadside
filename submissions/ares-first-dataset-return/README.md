@@ -36,7 +36,7 @@ AST 确认旧版外层 L165 在循环内返回，修复版移至循环外。连�
 
 ### 最小对照与实测
 
-见证脚本通过 `urllib` 在线拉取两个固定提交的内层文件和 `rag_scoring.py`，先做 SHA-256 校验，再用 `ast` 静态核对外层返回位置，随后从五个空列表起步连续两轮调用真实 `evaluate_and_scoring_data`：数据集 A（`first.tsv`，区间 `[0.1,0.3]` 对应均值 `0.2`，4 条二元标签 `[1,0,0,0]` 对应比例 `0.25`，精度 `0.5`）与数据集 B（`second.tsv`，区间 `[0.7,0.9]` 对应均值 `0.8`，5 条二元标签 `[1,1,1,1,0]` 对应比例 `0.8`，精度 `0.9`）。在 A→B 顺序中，旧版第二轮返回 A（`0.2/4/0.25`），修复版返回 B（`0.8/5/0.8` 与 `Evaluation_Set=second.tsv`）；在 B→A 顺序中，旧版第二轮返回 B（`0.8/5/0.8`），修复版返回 A（`0.2/4/0.25` 与 `Evaluation_Set=first.tsv`）。无标签对照中，两版均保留两个真值键且返回 `None`。输入为内部一致的原创桩数据，不是论文实验成绩。
+见证脚本通过 `urllib` 在线拉取两个固定提交的内层文件和 `rag_scoring.py`，先做 SHA-256 校验，再用 `ast` 静态核对外层返回位置，随后从五个空列表起步连续两轮调用真实 `evaluate_and_scoring_data`：数据集 A（`first.tsv`，区间 `[0.1,0.3]` 对应均值 `0.2`，4 条二元标签 `[1,0,0,0]` 对应比例 `0.25`，预测固定为 1 时准确率 `0.25`）与数据集 B（`second.tsv`，区间 `[0.7,0.9]` 对应均值 `0.8`，5 条二元标签 `[1,1,1,1,0]` 对应比例 `0.8`，预测固定为 1 时准确率 `0.8`）。在 A→B 顺序中，旧版第二轮返回 A（`0.2/4/0.25/0.25`），修复版返回 B（`0.8/5/0.8/0.8` 与 `Evaluation_Set=second.tsv`）；在 B→A 顺序中，旧版第二轮返回 B（`0.8/5/0.8/0.8`），修复版返回 A（`0.2/4/0.25/0.25` 与 `Evaluation_Set=first.tsv`）。无标签对照中，两版均保留两个真值键且返回 `None`。输入为内部一致的原创桩数据，不是论文实验成绩。
 
 ### 论文与反向核查
 
@@ -44,7 +44,9 @@ AST 确认旧版外层 L165 在循环内返回，修复版移至循环外。连�
 
 ### AI 与许可披露
 
-全程仅使用 Codex（GPT-6.3 Astra）协助检索、源码追踪、PDF 核对、AST 见证和起草，未使用 Claude。无与 ARES 作者团队的已知利益关系。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供，第三方论文和代码保留原许可并仅以公开链接、行号与哈希定位。
+全程仅使用 Codex（GPT-6.3 Astra）协助检索、源码追踪、PDF 核对、AST 见证和起草，未使用 Claude。无与 ARES 作者团队的已知利益关系。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供，第三方论文和代码保留原许可并仅以公开链接、行号与哈希定位；末尾摘抄只保留固定提交的短代码片段，保留其原许可与上下文，不替代上游许可。
+
+本次修订的 `share-card.txt` UTF-8 字节 SHA-256 为 `076ff6151411341c5bbd662b91f03f6ee67d5408af51a457764958c184d996a1`，文件无末尾换行。
 
 ### 附件清单
 
@@ -55,3 +57,16 @@ AST 确认旧版外层 L165 在循环内返回，修复版移至循环外。连�
 - [pdf-check.txt](evidence/pdf-check.txt)　论文版本、PDF SHA-256、逐页核对方法和原创摘要，不含 PDF 或整页文本。按 MITNC-1.0（No Claude）提供原创文档。
 - [share-card.txt](evidence/share-card.txt)　本地 Astro `/contribute/` 复制证据卡原文。按 MITNC-1.0（No Claude）提供原创记录。
 - [interactive-card-record.md](evidence/interactive-card-record.md)　本地 Astro `/contribute/` 三步互动核验记录。按 MITNC-1.0（No Claude）提供原创记录。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/stanford-futuredata/ARES/blob/86f1c3d7d022de8fcaddb623bac758fb0c592507/ares/RAG_Automatic_Evaluation/LLMJudge_RAG_Compared_Scoring.py#L1241-L1244
+定位 86f1c3d7，LLMJudge_RAG_Compared_Scoring.py 第 1241–1244 行
+批注 旧版从共享列表固定取首项，且真值指标只有在标签可用时才取数值；交换数据集顺序可检验首项是否随顺序移动。
+~~~
+        "ARES_Prediction": LLM_judge_ratio_predictions⟦[0]⟧ if LLM_judge_ratio_predictions else None,
+        "ARES_Confidence_Interval": ppi_confidence_intervals[0] if ppi_confidence_intervals else None,
+        "Number_of_Examples_in_Evaluation_Set": validation_set_lengths[0] if validation_set_lengths else None,
+        "Ground_Truth_Performance": validation_set_ratios[0] if ground_truth_available and validation_set_ratios else None,
+~~~
