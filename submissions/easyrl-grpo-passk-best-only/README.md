@@ -34,7 +34,7 @@ EasyR1 旧版 Pass@k 把非最佳回报带入优势
 
 论文固定为 arXiv:2503.19595v2，PDF SHA-256 为 `735eb7e29c1313af341c4d38292d90b27cfd9788c074b2a6e51f9492c5a88dbf`。`pdftotext -layout` 逐页核对了第 3 页 §3.1 Pass@k 段落（不带编号的 `(r_(k) − r_(k−1)) ∇_θ log π_θ(y_(k)|x)` 推导式及“advantage is non-zero only for the best generation”原文）。旧代码固定在 `4d13ebe55ad75230305e58a3e9cf48cd58042258`，修复提交为 `4c04e9d68a1882fe7ddcd6e853cb414017d9e247`。见证脚本在线校验两个 `core_algos.py` 整文件哈希，并只 AST 提取 `core_algos.py#L220-L266` 的 `compute_grpo_passk_outcome_advantage` 执行，未保存上游源文件。
 
-旧函数把 `scores = token_level_rewards.sum(dim=-1)` 直接作为输出缓冲，只给最佳索引赋 `(r_max-r_second_max)/(std+eps)`。修复函数新增 `advantages = torch.zeros_like(scores)`，只给最佳索引赋值，再用 `advantages` 乘 `response_mask`。Issue #585 的标题、作者关联和关闭状态，以及 PR #586 的标题、OWNER 关联、合并状态，均通过 GitHub API 核实，逐字记录在附件。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `542c9bd194103b5ea4fcca5bf09de6feda7fd96fbae2f055db828cf9a9106ee2`、`235e755b3576d407a2d89bf976b385b3eb358488ae2278bc4e9b1ab80640217a`、`b13bbf042d4e750b0096dc549baef3445ab0223196bcabb3103df3e1afe1bddd`。变更范围覆盖 README 与现有 10 份附件；本人核对、公开同意与利益关系未代签。
+旧函数把 `scores = token_level_rewards.sum(dim=-1)` 直接作为输出缓冲，只给最佳索引赋 `(r_max-r_second_max)/(std+eps)`。修复函数新增 `advantages = torch.zeros_like(scores)`，只给最佳索引赋值，再用 `advantages` 乘 `response_mask`。Issue #585 的标题、作者关联和关闭状态，以及 PR #586 的标题、OWNER 关联、合并状态，均通过 GitHub API 核实，逐字记录在附件。本次批次修订的 `witness.py`、`witness-output.txt`、`share-card.txt` SHA-256 分别为 `542c9bd194103b5ea4fcca5bf09de6feda7fd96fbae2f055db828cf9a9106ee2`、`235e755b3576d407a2d89bf976b385b3eb358488ae2278bc4e9b1ab80640217a`、`a42149d431ee2cd21bee2f6fd0d81543c18deee4a6cb996fec6c758bbbbacf2b`。变更范围覆盖 README 与现有 10 份附件；本人核对、公开同意与利益关系未代签。
 
 ### 四路查重、互动卡预览与未做项
 
@@ -55,4 +55,16 @@ EasyR1 旧版 Pass@k 把非最佳回报带入优势
 
 ### 透明披露
 
-OpenAI Codex（GPT-6.3 Astra）协助完成检索、代码核对、独立复验与互动卡实测，未调用 Claude。本文不代表 EasyR1 作者立场，与论文作者无利益关系。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供，EasyR1 源码沿用其原许可。本人核对、公开同意与签名未代签，待操作者实际确认。
+OpenAI Codex（GPT-6.3 Astra）协助完成检索、代码核对、独立复验与互动卡实测，未调用 Claude。本文不代表 EasyR1 作者立场，与论文作者无利益关系。原创代码与文档按 MITNC-1.0（No Claude）提供，原创数据按 CC BY 4.0 提供，EasyR1 源码沿用其原许可；末尾摘抄只保留固定提交的短代码片段，保留其原许可与上下文。本人核对、公开同意与签名未代签，待操作者实际确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/hiyouga/EasyR1/blob/4d13ebe55ad75230305e58a3e9cf48cd58042258/verl/trainer/core_algos.py#L261-L263
+定位 4d13ebe5，core_algos.py 第 261–263 行
+批注 旧版只改最佳索引，其他行沿用 `scores` 的逐行和；随后把同一行值复制到每个有效位置。
+~~~
+        scores[i_max] = (r_max - r_second_max) / (torch.std(torch.tensor(id2score[idx])) + eps)
+
+        returns = ⟦scores.unsqueeze(-1)⟧ * response_mask
+~~~
