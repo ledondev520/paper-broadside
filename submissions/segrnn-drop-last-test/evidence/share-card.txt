@@ -1,7 +1,14 @@
-SegRNN 测试批次静默丢失，官方修复前评测少算尾部样本
-SegRNN 论文把长时序预测按时间切成训练、验证、测试集，并用 MSE、MAE 评估。原始测试入口却把测试样本按批次整除，尾部不足一批的样本直接丢掉。标准库见证用 10 个样本、批大小 4 复算，原版少评 2 个，修复版保留 10 个。官方 2024-06 提交也明确称这是长期 bug。它会影响批大小不能整除测试长度的复现实验，但本稿未重跑论文的 GPU 结果。
+SegRNN 旧版测试集不足一批时会漏掉全部样本
+SegRNN 用历史序列预测未来。旧版测试入口只保留完整批次。假设每批 4 条，10 条测试样本会漏掉最后 2 条。如果一共只有 3 条，评测循环连一次都进不去。修复版保留了最后这个小批次。这个差别会改变参与评测的样本数，论文分数受多大影响还需要原始配置和日志。
 原说法 · 论文附录 A.1（第 8 页）写明所有数据按时间顺序分为训练、验证、测试集，正文第 4.3 节用 MSE 和 MAE 评估模型。官方仓库原始测试入口没有另述舍弃测试尾批的口径。
-动手核对 · 取长度 10 的测试集，batch_size=4，调用提交 5cbf01e4dc32 的 data_provider(args, "test")，记录 drop_last 和实际样本数，再用修复提交 d1302489e5234dce2085a356b56b934f14b1e338 对照。见证脚本用标准库 AST 在线拉取并验 SHA-256。
-核对结果 · 实测见证显示原版 drop_last=True，10 个样本只保留 8 个，静默丢 2 个；修复版为False，保留 10 个。两版源码 SHA-256 均通过，结果写入 witness-output.txt。
-证据边界 · 这证明测试加载器会漏掉不完整尾批，不证明论文表 2 的每个数字都因此偏移，因为缺少原始运行日志、数据和批大小。若测试长度能被批大小整除或批大小为 1，影响为零。要量化影响仍需按原配置逐数据集重跑。
+动手核对 · 固定 test 分支，每批 4 条。分别把 10、3、8 条样本分批，先只留满批，再保留尾批。把写出的批次大小与见证脚本记录的结果比较。
+核对结果 · 从两版测试入口捕获的 drop_last 分别为 True 和 False。按加载器规则模拟，10 条由 [4,4] 变为 [4,4,2]，3 条由零批变为一批 3 条，8 条两版均为 [4,4]。
+证据边界 · 第 19 行改动只作用于 test 分支。脚本执行原数据入口，用替身模拟分批。测试长度整除批大小时样本数不变。未实跑 PyTorch、评测循环或重算表 2。
 来源定位 · 论文 [PDF](https://arxiv.org/pdf/2308.11200v1) 第5页§4.3为MSE/MAE，第8页附录A.1写按时间切分。原始 [data_factory.py](https://github.com/lss-1138/SegRNN/blob/5cbf01e/data_provider/data_factory.py#L13-L50) 第19行为True；修复版 [data_factory.py](https://github.com/lss-1138/SegRNN/blob/d130248/data_provider/data_factory.py#L13-L50) 为False。作者[公告](https://github.com/lss-1138/SegRNN/blob/d130248/README.md#L82-L86)明称最后一批被丢弃且已修复。
+原文 · 代码
+    if flag == 'test':
+        shuffle_flag = False
+        ⟦drop_last = True⟧
+        batch_size = args.batch_size
+批注　测试分支要求丢弃尾批，批大小取自运行参数。
+5cbf01e4，data_factory.py 第 17–20 行　https://github.com/lss-1138/SegRNN/blob/5cbf01e4dc3292b6e86147c97e898bb2b3126ba3/data_provider/data_factory.py#L17-L20
