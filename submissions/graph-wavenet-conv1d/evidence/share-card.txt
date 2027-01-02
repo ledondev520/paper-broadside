@@ -5,3 +5,7 @@ Graph WaveNet 官方门控分支把四维节点时序送进 Conv1d
 核对结果 · 桩严格校验输入通道后，直接传 `x` 给 `filter_convs[0]` 会报通道不匹配；改用 `z=start_conv(x)` 时，滤波分支返回 `(1,4,3,7)`，门控 `Conv1d` 与完整 `forward(x)` 均因收到四维 `z` 抛出契约桩 `RuntimeError`。独立三维 Conv1d、四维 Conv2d 对照均通过。
 证据边界 · 本见证用标准库桩校验通道与维度，未实跑 PyTorch 或重训模型，不推翻论文成绩。作者在 Issue #9 注明原环境为 PyTorch 1.2.0；PyTorch 1.10.2 仍宽容转发，1.11.0 起严格校验维度，但仓库 `requirements.txt` 未锁上限（社区 Issue #14/#34/#47）。
 来源定位 · https://arxiv.org/pdf/1906.00121v1 v1 第4页 §3.3/式(9)/图3；https://github.com/nnzhan/Graph-WaveNet/blob/6b162e80c59a1d494809252eca055cff93dc66b1/model.py 第101–117、147–182行；PyTorch https://github.com/pytorch/pytorch/blob/v1.10.2/aten/src/ATen/native/Convolution.cpp#L568-L577 与 v1.11.0 #L656-L667（详见调查记录与附件）。
+原文 · 代码
+gate = ⟦self.gate_convs[i](residual)⟧
+批注　对照第 105 行的 Conv1d 声明。这里把前面保留的四维张量送入门控层，稿件用契约桩检查维数。
+6b162e80，model.py 第 175 行　https://github.com/nnzhan/Graph-WaveNet/blob/6b162e80c59a1d494809252eca055cff93dc66b1/model.py#L175

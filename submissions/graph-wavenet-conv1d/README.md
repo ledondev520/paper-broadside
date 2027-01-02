@@ -51,3 +51,13 @@ PDF 已下载、逐页 `pdftotext` 定位并删除临时文件，摘要与行号
 - [witness-output.txt](evidence/witness-output.txt) 见证原始输出
 - [share-card.txt](evidence/share-card.txt) Astro `/contribute/` 复制证据卡导出的纯文本卡片
 - [interactive-card-record.md](evidence/interactive-card-record.md) Astro `/contribute/` 互动预览三步切换与复制验收记录
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/nnzhan/Graph-WaveNet/blob/6b162e80c59a1d494809252eca055cff93dc66b1/model.py#L175
+定位 6b162e80，model.py 第 175 行
+批注 对照第 105 行的 Conv1d 声明。这里把前面保留的四维张量送入门控层，稿件用契约桩检查维数。
+~~~
+gate = ⟦self.gate_convs[i](residual)⟧
+~~~
