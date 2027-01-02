@@ -1,7 +1,11 @@
-MDM 评估把填充 token 总数当句长，短 caption 的指标输入被改写。
-MDM 用扩散模型生成文字条件的人体动作，并在 HumanML3D 上报告文本与动作是否匹配。数据加载器会把短 caption 补到 22 个 token，随后旧评估代码又把这 22 个位置当成真实句长。一个含 1 个词的 caption，实测得到的句长是 22，EOS 之前的真实长度应是 3。文本编码器因此读入了 padding。上游修复改为查找 `eos/OTHER`。这能确定评估输入被改写，但本次没有重跑整张 Table 1，不能单独量化最终分数变化。
-原说法 · 论文 v2 第 5 页把 R-precision 与 Multimodal-Dist 作为 HumanML3D 指标，第 7 页 Table 1 报告测试集结果。代码应把有效 caption 长度传给文本编码器，而不是把填充后的数组长度当作句长。
-动手核对 · 取 `['sos/OTHER','walk/VERB','eos/OTHER']` 后补 19 个 `unk/OTHER`，为 22。运行 `PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <buggy-file> --fixed <fixed-file>`，比较两种 `cap_len`。再用 20 词对照。
-核对结果 · 标准库 AST 实跑显示旧表达式返回 22，修复表达式返回 3，差 19。零词短句返回 22 对 2。20 词的等长对照两者都返回 22。缺少 EOS 时修复分支抛出 `ValueError`，旧分支静默返回 22。
-证据边界 · 这证明生成动作评估的句长输入在短 caption 上错误，足以影响文本编码和匹配类指标。没有重跑模型、评估器或 Table 1，不能声称具体分数、排名或结论改变。若实际评测只含等长 caption，该反例不触发。
-来源定位 · 论文 https://arxiv.org/pdf/2209.14916v2 第 5、7 页。旧实现 https://github.com/GuyTevet/motion-diffusion-model/blob/af061ca/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py#L209-L215。修复提交 https://github.com/GuyTevet/motion-diffusion-model/commit/63edacf84e0fe2961ce8def9019d870f558a4df3。问题记录 https://github.com/GuyTevet/motion-diffusion-model/issues/182。
+MDM 旧版评估把只有一个词的动作描述记成了 22 个位置
+MDM 要判断生成动作是否符合文字描述。假设描述只有一个词，连同开头和结尾标记共占 3 个位置，随后补到 22。旧版把填充也算进送给文本编码器的长度。修复后，普通生成记录按截至并包含结束标记 EOS 的长度计数，另存的多次生成记录仍写 22。
+原说法 · 论文第 5、7 页介绍 HumanML3D 的文本与动作匹配指标。数据加载器给短句加上起止标记，记录有效长度，再填充到固定长度。普通生成记录应传递同样的有效长度。
+动手核对 · 依次放入起始标记、一个词、结束标记 EOS，再补 19 个填充符。分别数完整数组和截至并包含 EOS 的长度。把词数改成 20，不再填充，再算一次。
+核对结果 · 一个词时，旧版普通记录写 22，修复版写 3，修复版多次生成记录仍写 22。20 个词时三者都写 22。零词时分别为 22、2、22。缺少 EOS 时修复版普通记录抛出 ValueError。
+证据边界 · 核实了句长表达式和普通记录的传递路径，未重跑模型或表 1。多次生成记录另存重复动作，仅凭该字段还写 22，不能断言它也进入同一文本编码路径或改变多样性指标。
+来源定位 · 论文 https://arxiv.org/pdf/2209.14916v2 第 5、7 页。旧实现 https://github.com/GuyTevet/motion-diffusion-model/blob/af061ca7c7077fb144c0094a5a72932b967647b6/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py#L209-L215。修复提交 https://github.com/GuyTevet/motion-diffusion-model/commit/63edacf84e0fe2961ce8def9019d870f558a4df3。问题记录 https://github.com/GuyTevet/motion-diffusion-model/issues/182。
+原文 · 代码
+                                    'cap_len': ⟦len(tokens[bs_i])⟧,
+批注　旧版普通生成记录取整个数组的长度，包含结束标记之后的填充。
+af061ca7，comp_v6_model_dataset.py 第 214 行　https://github.com/GuyTevet/motion-diffusion-model/blob/af061ca7c7077fb144c0094a5a72932b967647b6/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py#L214

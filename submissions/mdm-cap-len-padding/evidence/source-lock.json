@@ -29,12 +29,13 @@
     "buggy_cap_len_line": 214,
     "fixed_commit": "63edacf84e0fe2961ce8def9019d870f558a4df3",
     "fixed_file": "data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py",
-    "fixed_file_url": "https://github.com/GuyTevet/motion-diffusion-model/blob/63edacf84e0fe2961ce8def9019d870f558a4df3/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py#L209-L219",
+    "fixed_file_url": "https://github.com/GuyTevet/motion-diffusion-model/blob/63edacf84e0fe2961ce8def9019d870f558a4df3/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py#L209-L266",
     "fixed_blob_sha1": "4341b10596ddfa43dfc11e4ddf42903666ff8555",
     "fixed_file_sha256": "86e0eb1ad9db0fc6b428aface8562adf8291aeb360ab7c408b91037e29cc21df",
     "fixed_cap_len_line": 218,
     "issue_url": "https://github.com/GuyTevet/motion-diffusion-model/issues/182",
-    "fix_commit_url": "https://github.com/GuyTevet/motion-diffusion-model/commit/63edacf84e0fe2961ce8def9019d870f558a4df3"
+    "fix_commit_url": "https://github.com/GuyTevet/motion-diffusion-model/commit/63edacf84e0fe2961ce8def9019d870f558a4df3",
+    "fixed_mm_cap_len_line": 231
   },
   "causal_path": [
     {

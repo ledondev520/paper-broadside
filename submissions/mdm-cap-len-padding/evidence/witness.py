@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Stdlib AST witness for the padded-token cap_len defect.
 
-Usage:
-  PYTHONDONTWRITEBYTECODE=1 python evidence/witness.py \
-      --upstream /path/to/comp_v6_model_dataset.py \
-      --output evidence/witness-results.json
+By default both files are fetched in memory. Pass --upstream and --fixed
+for local inputs. Only --output writes a file.
 """
 from __future__ import annotations
 
@@ -12,6 +10,7 @@ import argparse
 import ast
 import hashlib
 import json
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -23,10 +22,13 @@ EXPECTED_FIXED_SHA256 = (
 )
 
 
-def _expression_module(expression: ast.AST) -> ast.Module:
-    return ast.fix_missing_locations(
-        ast.Module(body=[ast.Expr(value=expression)], type_ignores=[])
-    )
+def read_source(path, commit):
+    if path:
+        return Path(path).read_bytes()
+    url = ("https://raw.githubusercontent.com/GuyTevet/motion-diffusion-model/"
+           f"{commit}/data_loaders/humanml/motion_loaders/comp_v6_model_dataset.py")
+    with urllib.request.urlopen(url, timeout=30) as response:
+        return response.read()
 
 
 def _is_buggy_cap_len(value: ast.AST) -> bool:
@@ -93,13 +95,12 @@ def expected_cap_len(tokens: list[str]) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--upstream", required=True)
+    parser.add_argument("--upstream")
     parser.add_argument("--fixed", help="optional pinned file after the upstream fix")
-    parser.add_argument("--output", default="evidence/witness-results.json")
+    parser.add_argument("--output")
     args = parser.parse_args()
 
-    source_path = Path(args.upstream)
-    raw = source_path.read_bytes()
+    raw = read_source(args.upstream, "af061ca7c7077fb144c0094a5a72932b967647b6")
     digest = hashlib.sha256(raw).hexdigest()
     if digest != EXPECTED_SHA256:
         raise SystemExit(f"SHA-256 mismatch: {digest} != {EXPECTED_SHA256}")
@@ -107,17 +108,14 @@ def main() -> None:
     tree = ast.parse(raw.decode("utf-8"), filename="upstream.py")
     expression, source_line = find_cap_len_expression(tree, _is_buggy_cap_len)
 
-    fixed_expression = None
-    fixed_source_line = None
-    fixed_digest = None
-    if args.fixed:
-        fixed_path = Path(args.fixed)
-        fixed_raw = fixed_path.read_bytes()
-        fixed_digest = hashlib.sha256(fixed_raw).hexdigest()
-        if fixed_digest != EXPECTED_FIXED_SHA256:
-            raise SystemExit(f"fixed SHA-256 mismatch: {fixed_digest} != {EXPECTED_FIXED_SHA256}")
-        fixed_tree = ast.parse(fixed_raw.decode("utf-8"), filename="fixed.py")
-        fixed_expression, fixed_source_line = find_cap_len_expression(fixed_tree, _is_fixed_cap_len)
+    fixed_raw = read_source(args.fixed, "63edacf84e0fe2961ce8def9019d870f558a4df3")
+    fixed_digest = hashlib.sha256(fixed_raw).hexdigest()
+    if fixed_digest != EXPECTED_FIXED_SHA256:
+        raise SystemExit("fixed SHA-256 mismatch")
+    fixed_tree = ast.parse(fixed_raw, filename="fixed.py")
+    fixed_expression, fixed_source_line = find_cap_len_expression(fixed_tree, _is_fixed_cap_len)
+    mm_expression, mm_line = find_cap_len_expression(fixed_tree, _is_buggy_cap_len)
+    assert (source_line, fixed_source_line, mm_line) == (214, 218, 231)
 
     padded_short = ["sos/OTHER", "walk/VERB", "eos/OTHER"] + ["unk/OTHER"] * 19
     padded_empty = ["sos/OTHER", "eos/OTHER"] + ["unk/OTHER"] * 20
@@ -136,13 +134,18 @@ def main() -> None:
     results = []
     for name, batch_tokens, batch_index in cases:
         upstream = execute_expression(expression, batch_tokens, batch_index)
-        fixed = execute_expression(fixed_expression, batch_tokens, batch_index) if fixed_expression else None
+        fixed = execute_expression(fixed_expression, batch_tokens, batch_index)
+        mm = execute_expression(mm_expression, batch_tokens, batch_index)
+        assert mm == upstream
         expected = None
         expected_exception = None
         try:
             expected = expected_cap_len(batch_tokens[batch_index])
         except Exception as exc:
             expected_exception = f"{type(exc).__name__}: {exc}"
+        assert fixed == {"value": expected, "exception": expected_exception}
+        if expected is not None:
+            assert upstream["value"] == 22
         results.append(
             {
                 "case": name,
@@ -152,8 +155,10 @@ def main() -> None:
                 "expected_exception": expected_exception,
                 "upstream_cap_len": upstream["value"],
                 "upstream_exception": upstream["exception"],
-                "fixed_cap_len": fixed["value"] if fixed else None,
-                "fixed_exception": fixed["exception"] if fixed else None,
+                "fixed_cap_len": fixed["value"],
+                "fixed_exception": fixed["exception"],
+                "fixed_mm_cap_len": mm["value"],
+                "fixed_mm_exception": mm["exception"],
                 "difference": (
                     upstream["value"] - expected
                     if upstream["value"] is not None and expected is not None
@@ -168,17 +173,17 @@ def main() -> None:
         "ast_executed": "the first upstream dictionary value matching cap_len=len(tokens[bs_i])",
         "upstream_source_line": source_line,
         "fixed_source_line": fixed_source_line,
+        "fixed_mm_source_line": mm_line,
         "correct_rule": "tokens.index('eos/OTHER') + 1, the pre-padding sentence length",
         "cases": results,
         "conclusion": (
-            "For padded captions the upstream expression returns the fixed padded length "
-            "22 instead of the EOS-inclusive sentence length. The full-length control agrees, "
+            "The old generated_motion and the post-fix mm_generated_motions expressions return "
+            "22 for short captions. Only fixed generated_motion uses EOS-inclusive length, "
             "while malformed inputs expose the distinct exception behavior."
         ),
     }
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.output:
+        Path(args.output).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 

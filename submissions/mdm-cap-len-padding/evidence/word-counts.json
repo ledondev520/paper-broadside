@@ -10,14 +10,14 @@
     "调查记录": null
   },
   "counts": {
-    "一句话标题": 41,
-    "一分钟读懂": 231,
-    "原说法": 123,
-    "动手核对": 196,
-    "核对结果": 108,
-    "证据边界": 106,
-    "来源定位": 356,
-    "调查记录": 1811
+    "一句话标题": 29,
+    "一分钟读懂": 121,
+    "原说法": 81,
+    "动手核对": 74,
+    "核对结果": 96,
+    "证据边界": 78,
+    "来源定位": 389,
+    "调查记录": 2387
   },
-  "method": "len(body.strip())"
+  "method": "Unicode code points in parseSubmission fields, excluding the separate excerpt block"
 }
