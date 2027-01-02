@@ -27,7 +27,7 @@ def main():
     matches = list(re.finditer(r"^## +(.*?) *$", clean, flags=re.M))
     headings = [m.group(1) for m in matches]
     expected = list(LIMITS)
-    if headings != expected:
+    if headings != expected + ["证据摘抄"]:
         raise SystemExit(f"H2 headings/order mismatch: {headings!r}")
     sections = {}
     for i, match in enumerate(matches):

@@ -1,12 +1,7 @@
-# 本地 GenUI 互动与遮蔽可读性复核
+# Astro `/contribute/` 互动证据卡验收记录
 
-## 本地 Astro `/contribute/` 实测
-
-- 页面入口：本地静态构建页面 `/paper-broadside/contribute/`（无头 Chromium 本地直连，未向外部上传）。
-- 表单校验：`#readerError` 为空，`#preview` 正常展开，生成完整 GenUI 互动证据卡。
-- 三步切换实测：依次点击 `原说法` → `动手核对` → `揭晓结果`，每步互斥切换为 `aria-pressed="true"`，依次展示论文 v2 第 5 页式 (10)–(12) 的固定长度片段末状态价值定义、`verify.py --upstream <UPSTREAM_ROOT>` 的核对步骤，以及时间上限截断返回 `done=True` 导致回报为 1（对照 bootstrap 为 100）的实测结果。
-- 复制证据卡实测：点击 `复制证据卡` 后按钮文案更新为 `已复制完整证据`，读回独立分享文本共 1100 字（原样保存在 `evidence/share-card.txt`），完整包含标题、一分钟读懂、原说法、动手核对、核对结果、证据边界与固定 HTTPS 来源定位。
-
-## 遮蔽论文名与方法名复核
-
-已将分享文案中的论文名、算法名与仓库名遮蔽为“这套策略梯度开源实现”后脱离正文重读，读者仍可准确复述：“环境达到最大步数时，时间上限包装器会把该步标成 `done=True`，而优势估计循环只读取 `done` 并将下一状态估值置零，导致时间截断丢掉末状态 bootstrap；最小对照中正常延续得 100、真终止得 1、时间截断也得 1；仅确认固定代码路径差异，未重跑论文全量训练成绩。”
+- 验收对象：`ppo-time-limit-bootstrap`（PR #332，含 `## 证据摘抄` 适配版）
+- 验收入口：本地主线 `567bf19` 构建的 Astro `/paper-broadside/contribute/` 页面（Ego Browser 实测，未对外上传）
+- 表单与预检：八段正文与 `## 证据摘抄` 全部通过校验（`#readerError` 为空，`previewHidden: false`，`#copyDraft.disabled: false`，`#privacyList` 命中 `0` 项）
+- 互动步骤往返切换：依次点击 `原说法` → `动手核对` → `揭晓结果` → `原说法` → `动手核对` → `揭晓结果`，各步互斥切换正常。
+- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，剪贴板导出文本共 `1204` 个 Unicode 字符（`2160` 字节，无末尾换行），与 `src/submit-helpers.mjs::formatEvidenceCopy` 逐字节一致；原始剪贴板字节已原样保存为 `evidence/share-card.txt`（Git 文件原始字节 SHA-256：`2983c6b3c66996e16ff4be65a4a0b95646d2721fe2d453e84b49489bd0f04cba`）。

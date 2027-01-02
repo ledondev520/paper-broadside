@@ -1,14 +1,14 @@
 {
-  "method": "Python Unicode code-point count",
-  "h2_count": 8,
+  "method": "Python standard-library Unicode code-point count after HTML-comment removal",
+  "h2_count": 9,
   "sections": {
     "一句话标题": {
-      "count": 32,
+      "count": 27,
       "limit": 50,
       "pass": true
     },
     "一分钟读懂": {
-      "count": 198,
+      "count": 119,
       "limit": 240,
       "pass": true
     },
@@ -18,17 +18,17 @@
       "pass": true
     },
     "动手核对": {
-      "count": 162,
+      "count": 81,
       "limit": 200,
       "pass": true
     },
     "核对结果": {
-      "count": 176,
+      "count": 85,
       "limit": 180,
       "pass": true
     },
     "证据边界": {
-      "count": 88,
+      "count": 55,
       "limit": 180,
       "pass": true
     },
@@ -38,7 +38,7 @@
       "pass": true
     },
     "调查记录": {
-      "count": 3338,
+      "count": 3580,
       "limit": null,
       "pass": true
     }

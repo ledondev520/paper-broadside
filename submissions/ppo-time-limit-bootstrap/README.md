@@ -1,12 +1,12 @@
-# 投稿类型 · 新主张 · PPO 时间上限截断与 GAE bootstrap
+# PPO 片段中间和末尾遇到时间上限，都会漏掉末状态估值
 
 ## 一句话标题
 
-时间上限被当成终止，PPO 的 GAE 少了 bootstrap
+PPO 片段中间和末尾遇到时间上限，都会漏掉末状态估值
 
 ## 一分钟读懂
 
-这项研究提出一种让策略更新更稳的强化学习方法。训练环境到达最大步数时，通常只是截断，还应从最后状态估值继续计算。固定提交的公开实现及其 TimeLimit 路径把这类返回标成 `done=True`，而 GAE 只看这个标志。最小复算中，奖励为 1、折扣为 0.99、末状态估值为 100 时，正常延续得到 100，真终止得到 1，时间截断也得到 1。代码路径的差异已实测，论文全量成绩没有重跑。
+PPO 用当前奖励和后续状态的估值来更新策略。假设任务仍能继续，只因计时到点而重置。奖励为 1，折扣为 0.99，重置前最后一个观测的估值为 100。公开程序无论在采样片段中间还是末尾遇到这个边界，都只算 1。保留这次估值会得到 100。
 
 ## 原说法
 
@@ -14,15 +14,15 @@
 
 ## 动手核对
 
-在固定提交上运行 `python3 evidence/verify.py --upstream <UPSTREAM_ROOT>`。先看最大步数前后 wrapper 的 `done` 与 `TimeLimit.truncated`，再比较奖励 1、`γ=0.99`、`V(s_T)=100` 的正常延续、真终止和时间截断三行。
+把同一次超时放在两步片段的第一步和第二步。比较两处结束标记。用 1 加上 0.99 乘以重置前估值 100。再误用新回合初始估值 7 算一次，看看两个数相差多少。
 
 ## 核对结果
 
-标准库见证脚本先校验六个文件的 SHA-256，再动态执行上游 `TimeLimit.step` 和 AST 抽出的 GAE 循环，并检查 `gym.make`、Retro TimeLimit 和 Gym 版本约束的入口。时间截断返回 `done=True`，代码回报为 1，bootstrap 对照为 100；正常延续和真终止分别为 100 与 1。
+中间读取下一步保存的结束标记，末尾读取当前结束标记。两处都屏蔽后续价值，回报均为 1。重置前估值给出 100，误用重置后估值只得 7.93。真正终止时回报 1 符合预期。
 
 ## 证据边界
 
-这是固定代码路径和合成输入的可复现实验，不能直接改写论文表格或宣称榜单变化。论文实验的历史环境封装、任务终止协议和日志尚未逐项重跑。若外部封装已把截断恢复为非终止，影响会不同。
+对照假设时间上限是外部截断，任务本身尚未终止。若时限属于任务定义或外层已修正回报，结论需另核。未重跑论文训练。
 
 ## 来源定位
 
@@ -47,7 +47,7 @@ https://arxiv.org/pdf/1707.06347v2 论文 v2 PDF 第 5 页，式 (10)–(12)；h
 运行目录由操作者提供，命令统一写作：
 
 ```text
-python3 evidence/verify.py --upstream <UPSTREAM_ROOT>
+python3 -S evidence/verify.py --upstream <UPSTREAM_ROOT>
 ```
 
 脚本只用 Python 标准库。它通过 AST 读取并执行上游 `TimeLimit` 类，动态抽取并执行上游 `Runner.run` 中第 56–64 行的 GAE 循环，并静态检查 `DummyVecEnv.step_wait` 的 done→reset 分支与环境构造入口。输出保存在 `evidence/verify-output.json`。
@@ -57,9 +57,10 @@ python3 evidence/verify.py --upstream <UPSTREAM_ROOT>
 | 最大步数前，底层未终止 | `done=False`，回报 `100.0` | `100.0` |
 | 最大步数处，底层未终止 | `done=True`，`truncated=True`，回报 `1.0` | `100.0` |
 | 最大步数处，底层真终止 | `done=True`，`truncated=True`，回报 `1.0` | `1.0` |
-| 两步片段内的真终止边界 | GAE 不跨回合，回报 `1.0` | `1.0` |
+| 两步片段第一步时间截断 | 读取 `mb_dones[t+1]`，回报 1 | 100 |
+| 两步片段末步时间截断 | 读取 `self.dones`，回报 1 | 100 |
 
-对照输入是单步奖励 1、`γ=0.99`、`λ=0.95`、`V(s_t)=0`、末状态估值 100。时间截断的参考值为 `1 + 0.99×100 = 100`。该数值是合成反例，不是论文成绩。
+把同一次底层未终止的到限返回分别放在两步片段的第一步与末步。两处截断当步估值为 0、奖励为 1、折扣为 0.99，优势递推系数为 0.95。中间截断后另一个回合仍在继续，片段末端标记为假。末步截断则前一位置正常。截断处都应切断跨回合递推，只用重置前最后观测的估值 100 补回一次后续价值，得到 1 + 0.99 × 100 = 100。若单独把这项换成新回合初始估值 7，只得 7.93。脚本还将重置估值改为 70，两处代码回报仍为 1。上述估值均为合成输入。
 
 ### 反例、替代解释与未做项
 
@@ -72,9 +73,11 @@ python3 evidence/verify.py --upstream <UPSTREAM_ROOT>
 
 ### 四重查重、许可与 AI 参与
 
+上游短摘抄及分享卡中的对应引文保留原许可与语境，不重新授权。原创部分的许可不涵盖这些引文。本版由 Codex GPT-6.3 Astra 补充对照与摘抄，浏览器复测、本人利益关系和附件许可及脱敏确认均待完成。
+
 `evidence/dedup-proof.txt` 记录了本地 cases、submissions、在线 registry 根路径和全部 GitHub PR 列表的四重零命中。检索键为论文完整标题、arXiv 编号、官方仓库和 PPO2 标识，未把同名通用词的无关命中当作重复。
 
-原创代码与文档（`README.md`、`*.py`、`*.txt`、`*.md`）采用 MITNC-1.0（No Claude）。原创结构化 JSON（`verify-output.json`、`sources.json`、`word-counts.json`）采用 CC BY 4.0，依据 `DATA-LICENSE.md`。第三方论文、代码和数据只保留固定 HTTPS 链接与 SHA-256，不重新授权。调查由 Codex GPT-6.3 Astra 完成，未使用 Claude。
+原创代码与文档（`README.md`、`*.py`、`*.txt`、`*.md`）采用 MITNC-1.0（No Claude）。原创结构化 JSON（`verify-output.json`、`sources.json`、`word-counts.json`）采用 CC BY 4.0，依据 `DATA-LICENSE.md`。第三方论文、代码和数据列出固定链接、哈希与必要短摘抄，不重新授权。调查由 Codex GPT-6.3 Astra 完成，未使用 Claude。
 
 ### 附件清单
 
@@ -84,7 +87,21 @@ python3 evidence/verify.py --upstream <UPSTREAM_ROOT>
 - [`evidence/http-status.txt`](evidence/http-status.txt) 固定论文与代码链接的 HTTP 200 原样记录。
 - [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt) 四重查重命令和原样空输出记录。
 - [`evidence/LICENSE.txt`](evidence/LICENSE.txt) 双许可拆分与第三方材料说明。
-- [`evidence/check_word_counts.py`](evidence/check_word_counts.py) 八段标题与字数上限校验脚本。
+- [`evidence/check_word_counts.py`](evidence/check_word_counts.py) 八段正文与末尾摘抄标题校验脚本。
 - [`evidence/word-counts.json`](evidence/word-counts.json) 由标准库脚本生成的八段字数校验结果（CC BY 4.0）。
-- [`evidence/share-card.txt`](evidence/share-card.txt) 遮蔽论文名和方法名后的独立传播文案。
-- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) 本地 Astro `/contribute/` 三步互动实测与遮蔽名称可读性复核记录。
+- [`evidence/share-card.txt`](evidence/share-card.txt) 独立传播文案。
+- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md) 复制卡校验及待复测说明。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/openai/baselines/blob/ea25b9e8b234e6ee1bca43083f8f3cf974143998/baselines/ppo2/runner.py#L57-L61
+定位 ea25b9e，runner.py 第 57–61 行
+批注 末步读当前结束标记，其余步读下一位置保存的标记。两处都未区分时间截断。
+~~~
+            if t == self.nsteps - 1:
+                nextnonterminal = 1.0 - self.dones
+                nextvalues = last_values
+            else:
+                nextnonterminal = ⟦1.0 - mb_dones[t+1]⟧
+~~~

@@ -58,7 +58,7 @@ class FakeEnv:
 
     def step(self, action):
         self.calls += 1
-        return "ob", 1.0, self.underlying_done, {}
+        return "ob", 1.0, self.underlying_done and self.calls == 3, {}
 
     def reset(self, **kwargs):
         self.calls = 0
@@ -148,7 +148,7 @@ def run_timelimit_cases(TimeLimit):
     return rows
 
 
-def run_gae_cases(gae_tail):
+def run_gae_cases(gae_tail, boundary):
     class Scalar:
         def __init__(self, value):
             self.value = float(value)
@@ -177,25 +177,39 @@ def run_gae_cases(gae_tail):
     class RunnerState:
         pass
 
-    def calculate(done, nsteps=1, mb_dones=None):
+    def calculate(final_done, initial_dones, values, last_value):
         state = RunnerState()
-        state.nsteps = nsteps
-        state.dones = done
+        state.nsteps = len(values)
+        state.dones = final_done
         state.gamma = 0.99
         state.lam = 0.95
-        rewards = [Scalar(1.0) for _ in range(nsteps)]
-        values = [Scalar(0.0) for _ in range(nsteps)]
-        dones = mb_dones if mb_dones is not None else [done for _ in range(nsteps)]
-        # The extracted upstream loop operates on scalar-like list entries.
-        result = gae_tail(state, rewards, values, dones, Scalar(100.0), 0.99, 0.95)
-        return float(result[0])
+        result = gae_tail(state, [Scalar(1)] * state.nsteps, list(map(Scalar, values)),
+                          initial_dones, Scalar(last_value), state.gamma, state.lam)
+        return [float(result[i]) + v for i, v in enumerate(values)]
 
-    return [
-        {"case": "normal continuation", "code_return": calculate(False), "reference": 100.0},
-        {"case": "true terminal", "code_return": calculate(True), "reference": 1.0},
-        {"case": "time-limit truncation presented as done", "code_return": calculate(True), "reference": 100.0},
-        {"case": "internal true-terminal boundary", "code_return": calculate(True, nsteps=2, mb_dones=[False, True]), "reference": 1.0},
-    ]
+    assert boundary["returned_done"] and boundary["truncated_flag"] and not boundary["underlying_done"]
+    done = boundary["returned_done"]
+    final_obs_value, reset_value = 100, 7
+    reference = 1 + 0.99 * final_obs_value
+    rows = []
+    for position in ("internal", "last"):
+        internal = position == "internal"
+        index = 0 if internal else 1
+        # The continuation after an internal reset belongs to a separate episode.
+        def replay(reset):
+            if internal:
+                return calculate(False, [False, done], [0, reset], 20)[index]
+            return calculate(done, [False, False], [0, 0], reset)[index]
+        observed = replay(reset_value)
+        assert observed == replay(70) == 1.0
+        rows.append(dict(position=position, t=index, done_source="mb_dones[t+1]" if internal else "self.dones",
+                         code_return=observed, final_observation_value=final_obs_value,
+                         reset_observation_value=reset_value, bootstrap_reference=reference,
+                         wrong_reset_bootstrap_only=1 + 0.99 * reset_value))
+    normal = calculate(False, [False], [0], final_obs_value)[0]
+    terminal = calculate(True, [False], [0], reset_value)[0]
+    assert normal == reference == 100 and terminal == 1
+    return {"time_limit": rows, "normal": normal, "true_terminal": terminal}
 
 
 def main() -> None:
@@ -209,9 +223,10 @@ def main() -> None:
     done_reset = inspect_done_reset(files["baselines/common/vec_env/dummy_vec_env.py"])
     entry_points = inspect_entry_points(files)
     timelimit = run_timelimit_cases(TimeLimit)
-    gae = run_gae_cases(gae_tail)
+    gae = run_gae_cases(gae_tail, timelimit[1])
     run_source = ast.get_source_segment(files["baselines/ppo2/runner.py"].read_text(encoding="utf-8"), run_node) or ""
     uses_truncation = "TimeLimit.truncated" in run_source or "terminal_observation" in run_source
+    assert done_reset and not uses_truncation and all(entry_points.values())
     result = {
         "fixed_commit": "ea25b9e8b234e6ee1bca43083f8f3cf974143998",
         "sha256_verified": {key: EXPECTED[key] for key in EXPECTED},

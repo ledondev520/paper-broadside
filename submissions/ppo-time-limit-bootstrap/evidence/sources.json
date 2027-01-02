@@ -3,7 +3,7 @@
   "licenses": {
     "original_code_and_docs": "MITNC-1.0 (No Claude)",
     "original_structured_json": "CC BY 4.0 (DATA-LICENSE.md)",
-    "third_party": "Fixed HTTPS links and SHA-256 only; no relicensing"
+    "third_party": "Fixed links, hashes and brief attributed code excerpt under original terms. No relicensing."
   },
   "researcher": "Codex GPT-6.3 Astra",
   "ai_disclosure": "Codex GPT-6.3 Astra completed the investigation; Claude was not used.",
