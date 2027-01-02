@@ -58,6 +58,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream", required=True, help="Pinned upstream evaluator.py")
     parser.add_argument("--expected-sha256", default=EXPECTED_SHA256)
+    parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path(__file__).with_name("witness-output.json"))
     return parser.parse_args()
 
 
@@ -330,8 +331,19 @@ def main() -> int:
             "stable_counterexample": "A perfect 10 is returned as 10.0 while the example /10 scale check gives 1.0.",
         },
     }
-    json.dump(result, sys.stdout, ensure_ascii=False, indent=2, sort_keys=True)
-    sys.stdout.write("\n")
+    payload = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    if not standard_tests[0]["mismatch_fields"] or not standard_tests[1]["mismatch_fields"]:
+        raise SystemExit("witness assertion failed: expected scale mismatch in perfect and mixed cases")
+    perfect = standard_tests[0]
+    mixed = standard_tests[1]
+    if perfect["raw_upstream_output"]["task_fulfillment"] != 10 or perfect["example_divide_by_10_expected"]["task_fulfillment"] != 1:
+        raise SystemExit("witness assertion failed: perfect 10/10 scale")
+    if [mixed["raw_upstream_output"][key] for key in THREE_AGGREGATES] != [3.0, 7.0, 6.0]:
+        raise SystemExit("witness assertion failed: mixed axis means")
+    if not aggregation_order_scale_check["equal"]:
+        raise SystemExit("witness assertion failed: identical-five aggregation scale check")
+    args.output.write_text(payload, encoding="utf-8")
+    sys.stdout.write(payload)
     return 0
 
 

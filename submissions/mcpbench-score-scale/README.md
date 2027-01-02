@@ -29,7 +29,7 @@ https://arxiv.org/pdf/2508.20453v1 PDF v1，第 8–10 页、§5.2、Table 3。 
 `evidence/witness.py` 只使用 Python 标准库，先校验外部文件 SHA-256，再抽取真实评分变量、轴平均和稳定性平均方法。见证覆盖满分、混合输入、零边界、异常分支，以及五次相同输入的先子项均值与先轴均值对照。后一个对照只回答尺度是否一致，不推断真实五轮的聚合顺序。输出中的 `/10` 明确标为示例假设。
 
 ### 查重、附件与披露
-四重查重、链接状态、运行命令、固定文件哈希、页码、脚本、输出、错误哈希记录、分享卡、互动记录和字数统计均在 `evidence/`。调查未受论文作者、评测项目维护者或表格发布方委托，未声明与其存在经济或其他利益关系。
+四重查重、链接状态、运行命令、固定文件哈希、页码、脚本、输出、错误哈希记录、分享卡、互动记录和字数统计均在 `evidence/`。调查未受论文作者、评测项目维护者或表格发布方委托，与论文作者、评测项目维护者和表格发布方无已知经济或其他利益关系。本人核对范围覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡；附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏。
 
 ### 附件清单
 - `evidence/LICENSE.txt`
@@ -48,4 +48,16 @@ https://arxiv.org/pdf/2508.20453v1 PDF v1，第 8–10 页、§5.2、Table 3。 
 调查由 OpenAI Codex（GPT-6.3 Astra）完成，未调用 Claude。
 
 ### 许可
-原创代码与文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方论文、仓库代码和网页只保留固定 HTTPS 链接、版本和 SHA-256，不重新授权。
+原创代码与文档采用 `MITNC-1.0 (No Claude)`，原创 JSON 元数据采用 `CC BY 4.0`。第三方论文、仓库代码和网页只保留固定 HTTPS 链接、版本和 SHA-256，不重新授权。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/Accenture/mcp-bench/blob/124f2099ac29159b6000096676d7d4c8d8e4ef19/benchmark/evaluator.py#L898-L900
+定位 124f209，evaluator.py 第 898–900 行
+批注 三个轴只对两个子项求平均，代码没有把结果除以十归一到 [0,1]。
+~~~
+⟦            task_completion_score = sum(task_completion_scores) / len(task_completion_scores) if task_completion_scores else 0
+            tool_selection_score = sum(tool_selection_scores) / len(tool_selection_scores) if tool_selection_scores else 0
+            planning_effectiveness_and_efficiency_score = sum(planning_scores) / len(planning_scores) if planning_scores else 0⟧
+~~~
