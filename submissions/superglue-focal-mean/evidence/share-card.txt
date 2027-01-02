@@ -5,3 +5,8 @@ SuperGlue 固定版焦距归一化取值有差异
 核对结果 · 标准库 AST 实测与手算一致：等焦距 500 及示例 `(100,200)、(300,400)` 两种算法相同（`0.002`、`0.004`）；示例 `(100,200)、(300,900)` 代码得 `0.002`，交换顺序后变成 `0.004`，而四项均值两次均为 `0.002666666667`（`1/375`）。
 证据边界 · 论文未规定这个均值公式，不能据此判断 5°、10°、20° 下的姿态成绩会改变。固定代码确有可复核的重复下标与交换不对称性，但是否有意采用该标尺及对全量 AUC 的影响未知，需作者说明或用同批匹配重跑评测，不能据此断言论文造假。
 来源定位 · 论文 https://arxiv.org/abs/1911.11763v2 v2，第 6 页第 5.2 节。代码 https://github.com/magicleap/SuperGluePretrainedNetwork/blob/ddcf11f42e7e0732a0c4607648f9448ea8d73590/models/utils.py#L288-L312 固定提交，`estimate_pose` 第 288–312 行。入口同一提交的 `match_pairs.py` 第 321–322 行传入 1 像素阈值。上游 Issue https://github.com/magicleap/SuperGluePretrainedNetwork/issues/145 标题为 “Bug in relative pose estimation?”，状态 open，作者关联均为 NONE。
+原文 · 代码
+f_mean = np.mean([⟦K0[0, 0], K1[1, 1], K0[0, 0], K1[1, 1]⟧])
+norm_thresh = thresh / f_mean
+批注　均值中两个下标组合各出现两次。把两台相机互换后，再对照下方归一化阈值。
+ddcf11f4，utils.py 第 292–293 行　https://github.com/magicleap/SuperGluePretrainedNetwork/blob/ddcf11f42e7e0732a0c4607648f9448ea8d73590/models/utils.py#L292-L293
