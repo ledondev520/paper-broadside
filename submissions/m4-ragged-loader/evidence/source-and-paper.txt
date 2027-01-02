@@ -9,10 +9,10 @@
 - pdftotext -f 14 -l 14：数据表列出 M4-Yearly、Quarterly、Monthly、Weekly、Daily、Hourly 六个子集及各自样本数。
 
 上游代码
-- 当前主干固定提交：https://github.com/thuml/Time-Series-Library/tree/6e01110dba954b293e5864b9aef79194a5d780f3
+- 原稿采集时的主干提交：https://github.com/thuml/Time-Series-Library/tree/6e01110dba954b293e5864b9aef79194a5d780f3
 - 文件定位：https://github.com/thuml/Time-Series-Library/blob/6e01110dba954b293e5864b9aef79194a5d780f3/data_provider/data_loader.py#L358-L368
 - 文件 SHA-256：3fcf59f01f1889a9d9436964ba0d1190e61453f82819049f85d2a58b4cae508f
-- `Dataset_M4.__read_data__` 第 364–366 行调用 `np.array` 收集清除 NaN 后的每条序列，但未指定 `dtype=object`。长度不一致时，NumPy 不能构造规则数组并抛出 ValueError。
+- `Dataset_M4.__read_data__` 第 364–366 行调用 `np.array` 收集清除 NaN 后的每条序列，但未指定 `dtype=object`。对本稿长度为 2、3 的样例，真实 NumPy 2.1.2 抛出 ValueError。
 
 上游修复
 - PR：https://github.com/thuml/Time-Series-Library/pull/857
@@ -25,4 +25,4 @@
 
 依赖锁版本核对（同一提交 6e01110d）
 - URL: https://github.com/thuml/Time-Series-Library/blob/6e01110dba954b293e5864b9aef79194a5d780f3/requirements.txt#L5
-- 第 5 行明确固定 `numpy==2.1.2`（SHA-256: 1467f08eca3f4b749addf69042955eeb547dfb13a8a569e7e881b545c696df9f），在该 NumPy 2.x 依赖下无 `dtype=object` 的不等长 `np.array` 必然抛出 `ValueError`。
+- 第 5 行明确固定 `numpy==2.1.2`（SHA-256: 1467f08eca3f4b749addf69042955eeb547dfb13a8a569e7e881b545c696df9f），真实依赖下的直接构造与加载器对照见 numpy-control.json。默认 witness-output.json 使用替身模拟异常。

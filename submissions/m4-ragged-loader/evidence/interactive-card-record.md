@@ -1,8 +1,7 @@
-# Astro /contribute/ 互动卡实测记录
+# Astro `/contribute/` 互动证据卡验收记录
 
-- 测试页面：本地 Astro `/contribute/` 表单与互动证据卡预览
-- 表单解析错误：``（空串表示零校验报错）
-- 预览卡可见性：`previewHidden=False`
-- 三步切换核验：已完成「原说法 → 动手核对 → 核对结果」三步切换
-- 复制证据卡核验：已触发复制按钮并回读文本，共 1145 字，完整原文见 `evidence/share-card.txt`
-- 遮蔽论文名可读性复核：脱离论文名后仍能独立看懂“M4 不等长序列加载器在同提交 `requirements.txt` 固定 `numpy==2.1.2` 下缺 `dtype=object` 必抛 `ValueError`，加 `dtype=object` 后正常加载”的完整结论与反例
+- 验收对象：`m4-ragged-loader`（PR #430，含 `## 证据摘抄` 适配版）
+- 验收入口：本地主线 `567bf19` 构建的 Astro `/paper-broadside/contribute/` 页面（Ego Browser 实测，未对外上传）
+- 表单与预检：八段正文与 `## 证据摘抄` 全部通过校验（`#readerError` 为空，`previewHidden: false`，`#copyDraft.disabled: false`，`#privacyList` 命中 `0` 项）
+- 互动步骤往返切换：依次点击 `原说法` → `动手核对` → `揭晓结果` → `原说法` → `动手核对` → `揭晓结果`，各步互斥切换正常。
+- 复制按钮：点击前 `复制证据卡`，点击后变为 `已复制完整证据`，剪贴板导出文本共 `1414` 个 Unicode 字符（`2343` 字节，无末尾换行），与 `src/submit-helpers.mjs::formatEvidenceCopy` 逐字节一致；原始剪贴板字节已原样保存为 `evidence/share-card.txt`（Git 文件原始字节 SHA-256：`9d25711784773b5dfd2c886ba620f6af3fab4757e76e72b6960936f8472f620e`）。

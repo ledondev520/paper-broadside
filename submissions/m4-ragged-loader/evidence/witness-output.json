@@ -1,5 +1,5 @@
 {
-  "buggy_head": {
+  "base": {
     "ast": {
       "assignment_end_line": 366,
       "assignment_line": 364,
@@ -7,14 +7,14 @@
     },
     "run": {
       "exception": "ValueError",
-      "line": 358,
       "message": "setting an array element with a sequence",
+      "method_line": 358,
       "status": "raises"
     },
     "sha256": "3fcf59f01f1889a9d9436964ba0d1190e61453f82819049f85d2a58b4cae508f",
     "url": "https://raw.githubusercontent.com/thuml/Time-Series-Library/6e01110dba954b293e5864b9aef79194a5d780f3/data_provider/data_loader.py"
   },
-  "fixed_pr857": {
+  "pr857": {
     "ast": {
       "assignment_end_line": 366,
       "assignment_line": 364,
@@ -25,7 +25,7 @@
         "Y1",
         "Y2"
       ],
-      "line": 358,
+      "method_line": 358,
       "series_count": 2,
       "series_lengths": [
         2,
@@ -36,5 +36,5 @@
     "sha256": "e83331dfb8f0b87a08e198a87b4b44937bda73a1e44ef1823a9e519f03db7318",
     "url": "https://raw.githubusercontent.com/thuml/Time-Series-Library/e32e4d6229d5a3a7aedd64d9669027b2cc788524/data_provider/data_loader.py"
   },
-  "witness": "Dataset_M4.__read_data__ AST execution with two unequal M4-like series"
+  "simulation": "FakeNumpy.array explicitly raises ValueError for ragged rows without dtype. NumPy is not imported."
 }
