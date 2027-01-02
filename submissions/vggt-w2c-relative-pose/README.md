@@ -50,7 +50,7 @@ GitHub issue #229 中，维护者承认公开实现存在相对相机姿态方�
 
 四重查重均为零命中，完整记录见 [evidence/dedup-proof.txt](evidence/dedup-proof.txt)。查重范围包括本地 cases/submissions、在线 registry 根路径和 GitHub 全量 PR 标题正文。证据附件只含链接、定位、原创摘要、哈希与见证脚本，没有第三方源码片段、整页 PDF 文本、题目图片、本机路径或隐私信息。
 
-[evidence/paper-check.txt](evidence/paper-check.txt) 记录了 PDF 页码、命令和核对摘要。未做全量 CO3D 复跑或重测其他数据集；修订前版本已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡核验；本轮页面复核由主代理统一收口。原创代码与文档按 MITNC-1.0（No Claude），原创结构化输出按 CC BY 4.0，第三方论文与代码保留原许可并仅以固定链接与哈希定位。本调查仅使用 Codex（GPT-6.3 Astra），未调用 Claude。操作者本人需在批次记录绑定新投稿 SHA，并确认正文、9 份附件、互动与分享卡、公开同意、利益关系及对应许可，本子任务不代为勾选。
+[evidence/paper-check.txt](evidence/paper-check.txt) 记录了 PDF 页码、命令和核对摘要。未做全量 CO3D 复跑或重测其他数据集；修订前版本已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡核验；本轮页面复核由主代理统一收口。原创代码与文档按 MITNC-1.0（No Claude），原创结构化输出按 CC BY 4.0，第三方论文与代码保留原许可并仅以固定链接与哈希定位。上游摘抄保留原公开许可，仅作固定定位与核对语境引用，不重新授权。本调查仅使用 Codex（GPT-6.3 Astra），未调用 Claude。无与 VGGT 作者团队、论文作者或评测项目的已知利益关系。本人核对范围覆盖正文、全部 evidence 附件、互动卡和复制后的分享卡；附件来源是本次原创记录或公开固定链接，已检查公开权限、元数据与脱敏。操作者本人仍需在批次记录绑定新投稿 SHA，并确认公开同意、利益关系及对应许可，本子任务不代为勾选。
 
 ### 附件清单
 
@@ -63,3 +63,15 @@ GitHub issue #229 中，维护者承认公开实现存在相对相机姿态方�
 - [evidence/manual-math-check.txt](evidence/manual-math-check.txt)　最小反例的独立手算，可公开。
 - [evidence/share-card.txt](evidence/share-card.txt)　本地 Astro `/contribute/` 复制证据卡原文，可公开。
 - [evidence/interactive-card-record.md](evidence/interactive-card-record.md)　本地 Astro `/contribute/` 三步互动核验记录，可公开。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/facebookresearch/vggt/blob/4b8be14b574b58c91ecd699122daf3d8004901d4/evaluation/test_co3d.py#L178-L179
+定位 4b8be14，test_co3d.py 第 178–179 行
+批注 修复版将真值相对姿态写为前帧 w2c 乘以后帧 w2c 的逆，明确了相对变换方向。
+~~~
+⟦    relative_pose_gt = gt_se3[pair_idx_i1].bmm(
+        closed_form_inverse_se3(gt_se3[pair_idx_i2])
+    )⟧
+~~~

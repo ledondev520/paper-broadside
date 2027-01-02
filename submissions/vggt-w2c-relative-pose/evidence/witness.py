@@ -12,6 +12,8 @@ import hashlib
 import json
 import math
 import urllib.request
+import pathlib
+import sys
 
 PARENT_URL = (
     "https://raw.githubusercontent.com/facebookresearch/vggt/"
@@ -146,6 +148,7 @@ def run_case(fn, predicted, ground_truth):
 
 
 def main():
+    output_path = pathlib.Path(sys.argv[sys.argv.index("--output") + 1]) if "--output" in sys.argv else pathlib.Path(__file__).with_name("witness-output.txt")
     parent = fetch(PARENT_URL, PARENT_SHA256)
     fixed = fetch(FIX_URL, FIX_SHA256)
     parent_fn = load_target(parent)
@@ -165,7 +168,7 @@ def main():
     if counter_parent != ([90.0], [0.0]) or counter_fixed != ([90.0], [90.0]):
         raise AssertionError(f"counterexample failed: {counter_parent!r} {counter_fixed!r}")
 
-    print(json.dumps({
+    result = {
         "stdlib_only": True,
         "ast_executed": True,
         "parent_source_sha256": hashlib.sha256(parent).hexdigest(),
@@ -178,7 +181,14 @@ def main():
             "fixed": counter_fixed,
         },
         "interpretation": "Original inverse(T_i)@T_j hides the translation-direction error in this w2c pair; fixed T_i@inverse(T_j) reports 90 degrees.",
-    }, sort_keys=True, indent=2))
+    }
+    if result["normal_control"]["original"] != ([0.0], [0.0]) or result["normal_control"]["fixed"] != ([0.0], [0.0]):
+        raise AssertionError("normal control mismatch")
+    if result["minimal_counterexample"]["original"] != ([90.0], [0.0]) or result["minimal_counterexample"]["fixed"] != ([90.0], [90.0]):
+        raise AssertionError("relative pose counterexample mismatch")
+    payload = json.dumps(result, sort_keys=True, indent=2) + "\n"
+    output_path.write_text(payload, encoding="utf-8")
+    print(payload, end="")
 
 
 if __name__ == "__main__":
