@@ -73,3 +73,15 @@ arXiv:2305.11747v1 第 7 页 Table 8 要求识别结果必须是 “Yes” 或 �
 | [evidence/witness-output.txt](evidence/witness-output.txt) | 正常对照和触发反例的原始输出 |
 | [evidence/share-card.txt](evidence/share-card.txt) | Astro `/contribute/` 复制证据卡导出的纯文本卡片 |
 | [evidence/interactive-card-record.md](evidence/interactive-card-record.md) | Astro `/contribute/` 互动预览三步切换与复制验收记录 |
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L200-L202
+定位 b7253db3，evaluate.py 第 200–202 行
+批注 第 188 行先去掉句点。排除同时命中两词等情况后，Norway 也能通过这里的子串检查。
+~~~
+elif ⟦"No" in ans⟧:
+    if ans != "No":
+        ans = "No"
+~~~

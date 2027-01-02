@@ -5,3 +5,9 @@ HaluEval 评测器把“Not applicable”误当成 No
 核对结果 · 固定提交原样 AST 实测：真值 `No` 时 `Not applicable`、`Norway` 与去句点后的 `N.o` 均判为 `No` 且得 1.0，小写 `not applicable` 与同时含两词的 `Yes, Norway` 均判 `failed!` 得 0.0；真值切到 `Yes` 时两者仍判 `No`、得 0.0。
 证据边界 · 代码第 188–218 行先移除句点再覆写保存的 `judgement`，单凭该字段无法区分原始 `No` 与 `Norway`。本稿未调用模型或复算表 6，估计实际偏差需保留解析前原始回复并明确无效回复计分规则。
 来源定位 · [论文 PDF](https://arxiv.org/pdf/2305.11747v1) v1 第 1/6/7 页。[固定代码](https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L188-L218) 第 188–218 行去句点与解析分支，提交 b7253db；[Issue #28](https://github.com/RUCAIBox/HaluEval/issues/28) 与 SHA-256 见附件。
+原文 · 代码
+elif ⟦"No" in ans⟧:
+    if ans != "No":
+        ans = "No"
+批注　第 188 行先去掉句点。排除同时命中两词等情况后，Norway 也能通过这里的子串检查。
+b7253db3，evaluate.py 第 200–202 行　https://github.com/RUCAIBox/HaluEval/blob/b7253db3cdaa0ab2c382f92b26b390109174f77e/evaluation/evaluate.py#L200-L202
