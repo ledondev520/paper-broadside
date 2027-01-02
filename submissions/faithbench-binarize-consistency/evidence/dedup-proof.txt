@@ -6,20 +6,20 @@ $ rg -n -i --hidden --glob '!node_modules/**' --glob '!.git/**' 'FaithBench|fait
 $ rg -n -i --hidden --glob '!node_modules/**' --glob '!.git/**' 'FaithBench|faithbench|binarize.*halluc|Unwanted[_.]Intrinsic|Unwanted[.]Extrinsic' submissions
 (no output, exit 1)
 
-$ curl -fsSL https://stlin256.github.io/paper-broadside/registry.json -o /tmp/pb-registry.json
+$ curl -fsSL https://stlin256.github.io/paper-broadside/registry.json -o pb-registry.json
 $ python3 - <<'PY'
 import json, re
-x = json.load(open('/tmp/pb-registry.json'))
+x = json.load(open('pb-registry.json'))
 s = json.dumps(x, ensure_ascii=False)
 pat = re.compile(r'FaithBench|faithbench|binarize.*halluc|Unwanted[_.]Intrinsic|Unwanted[.]Extrinsic', re.I)
 print('matches=', len(pat.findall(s)))
 PY
 matches= 0
 
-$ gh api --paginate --slurp 'repos/stlin256/paper-broadside/pulls?state=all&per_page=100' > /tmp/pb-prs.json
+$ gh api --paginate --slurp 'repos/stlin256/paper-broadside/pulls?state=all&per_page=100' > pb-prs.json
 $ python3 - <<'PY'
 import json, re
-x = json.load(open('/tmp/pb-prs.json'))
+x = json.load(open('pb-prs.json'))
 rows = [r for page in x for r in page]
 pat = re.compile(r'FaithBench|faithbench|binarize.*halluc|Unwanted[_.]Intrinsic|Unwanted[.]Extrinsic', re.I)
 hits = []
