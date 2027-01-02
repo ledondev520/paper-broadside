@@ -57,3 +57,13 @@ Eq. (2) 的整数偏移数量是 `1+2r(r+1)`，半径 0 为 1，半径 2 为 13�
 ### 披露
 
 OpenAI Codex（GPT-6.3 Astra）参与了检索、代码核对与文字整理，未调用 Claude。交付内容按 MITNC-1.0（No Claude）/ CC BY 4.0 许可说明处理。已在本地 Astro `/contribute/` 页面实测生成 Markdown 草稿、互动证据卡三步切换与“复制证据卡”按钮；固定论文 PDF、源码 SHA-256、Issue #122 作者确认与 AST 见证已由操作者独立核验。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/core/corr.py#L39
+定位 2888e15a，corr.py 第 39 行
+批注 第 37–38 行横纵各取 2r+1 个数。半径 2 时方格含 25 个偏移，含菱形之外的角点。
+~~~
+delta = torch.stack(⟦torch.meshgrid(dy, dx)⟧, axis=-1)
+~~~

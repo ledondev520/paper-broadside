@@ -5,3 +5,7 @@ RAFT 用相关体查找光流。论文 §3.2 Eq. (2) 及正文把半径 r 的邻
 核对结果 · 手算与单层（`num_levels=1`）标准库 AST 实测一致：r=0 均为 1；r=2 为 13 对 25，角点 `(2,2)`（`|2|+|2|=4>2`）等 12 点仅在方格内；r=4 为 41 对 81。四层推算标准版 164 对 324、小模型 r=3 为 100 对 196。作者在 Issue #122 确认论文 L1 系笔误。
 证据边界 · 这证明论文 v3 文本公式与官方实现的邻域定义和查找通道数不一致，且作者在 Issue #122 确认代码方形邻域才是实际预期、论文 Eq. (2) 误写成 L1。本文未重训 Sintel/KITTI，不据此断言论文 EPE 或排名失真。
 来源定位 · [论文 PDF](https://arxiv.org/pdf/2003.12039v3) v3，PDF pp.6–7，§3.2 Eq. (2)。[作者仓库](https://github.com/princeton-vl/RAFT)（4.1k stars）[固定提交](https://github.com/princeton-vl/RAFT/commit/2888e15a51fa41140771d3f498ed8023cff098d1) `core/corr.py` L29–L50；作者确认见 [Issue #122](https://github.com/princeton-vl/RAFT/issues/122)，SHA-256 见附件。
+原文 · 代码
+delta = torch.stack(⟦torch.meshgrid(dy, dx)⟧, axis=-1)
+批注　第 37–38 行横纵各取 2r+1 个数。半径 2 时方格含 25 个偏移，含菱形之外的角点。
+2888e15a，corr.py 第 39 行　https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/core/corr.py#L39
