@@ -1,6 +1,3 @@
-Created At: 2026-12-31T17:03:30+08:00
-Completed At: 2026-12-31T17:03:37+08:00
-Showing lines 1-59 of 59
 # 新主张 · Enhancing Graph Neural Network-based Fraud Detectors against Camouflaged Fraudsters（arXiv v1）
 
 ## 一句话标题
@@ -49,6 +46,8 @@ Issue #5 的标题为 “Question about CARE-Weight Relation weight normalizatio
 
 候选确定后立即执行了本地 `data/cases`、本地 `submissions`、在线 `registry.json` 和 `gh api --paginate --slurp` 全量 PR 标题/正文四路查重，均为零候选特定命中；命令与精简输出见 `evidence/dedup-proof.txt`。本稿已在 Paper Broadside 构建后的 `/contribute/` 页面完成真实 GenUI 互动卡解析、步骤切换与复制文本校验，导出的完整分享文本与实测记录见 `evidence/share-card.txt` 与 `evidence/interactive-card-record.md`。本文不重跑 CARE-GNN 训练、不复算 Yelp/Amazon AUC/Recall、不判断图表外的结果。OpenAI Codex（GPT-6.3 Astra）与操作者协作完成选题、核对、独立复验与互动卡实测，未调用 Claude。原创文档与脚本采用 MITNC-1.0（No Claude），原创结构化元数据采用 CC BY 4.0，第三方论文和代码仅固定链接与哈希，不重新授权。
 
+上游代码摘抄仅保留历史与修复提交各一行原文并置于其原有许可语境，链接与批注用于核对，不重新授权 CARE-GNN 源码。
+
 ### 附件清单
 
 - `evidence/witness.py`：纯标准库 AST 见证脚本，在线拉取两份固定提交并执行正常对照与触发反例，MITNC-1.0。
@@ -62,3 +61,23 @@ Issue #5 的标题为 “Question about CARE-Weight Relation weight normalizatio
 - `evidence/share-card.txt`：Astro `/contribute/` 互动卡导出的完整分享文本，CC BY 4.0。
 - `evidence/interactive-card-record.md`：`/contribute/` 页面三步切换与复制文本实测记录，MITNC-1.0。
 - `evidence/LICENSE.txt`：双许可与第三方材料边界说明，MITNC-1.0。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/YingtongDou/CARE-GNN/blob/63a8555162b2e0dbc7676d78e1e15aba158c53f9/layers.py#L385-L386
+定位 63a85551，layers.py 第 385–386 行
+批注 历史提交沿嵌入维 dim=0 做 softmax，三段关系的权重不会按关系维逐行归一化。
+~~~
+	# compute relation weights using softmax
+	w = F.softmax(alpha, dim=⟦0⟧)
+~~~
+
+### 对照 · 代码
+来源 https://github.com/YingtongDou/CARE-GNN/blob/ac8490f296a63fabc422bc04acb0e6fb94a5fa95/layers.py#L385-L386
+定位 ac8490f2，layers.py 第 385–386 行
+批注 修复提交把同一 softmax 轴改为关系维 dim=1，局部关系权重行和因此归一为 1。
+~~~
+	# compute relation weights using softmax
+	w = F.softmax(alpha, dim=⟦1⟧)
+~~~
