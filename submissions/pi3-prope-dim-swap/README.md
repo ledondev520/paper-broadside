@@ -2,11 +2,11 @@
 
 ## 一句话标题
 
-Pi3 的 PRoPE 内参归一化曾把图像高宽传反，修复提交改正两行。
+Pi3 旧版把图像高度传给了 PRoPE 的宽度参数
 
 ## 一分钟读懂
 
-π³从多张图像重建相机姿态和三维点图。仓库后续加入相机内参注入时，`forward` 收到的图像形状是 H×W，却把 H 送给 `image_width`、W 送给 `image_height`。固定输入 H=480、W=640 时，焦距和主点按错误分母归一化，非正方形图像会改变几何。作者在公开 issue 确认这是 bug，并已在 2026-01-28 修复。论文 v2 的输入定义与 H、W 语义相符，但没有宣称这条后续内参路径的实验成绩。
+Pi3 从多张照片重建三维场景。后续加入的 PRoPE 模块可用相机内参描述镜头。旧版把高 480、宽 640 的图像传成宽 480、高 640。如果按这个宽度换算水平焦距，600 像素除以 480 得 1.25，除以 640 则为 0.9375。这是按公式复算的例子。作者已修复调用处的宽高顺序。
 
 ## 原说法
 
@@ -14,31 +14,31 @@ Pi3 的 PRoPE 内参归一化曾把图像高宽传反，修复提交改正两行
 
 ## 动手核对
 
-打开修复前父提交 `f4e1ca6` 的 `pi3/models/layers/attention.py`，定位 `PRopeFlashAttention.forward` 中 `_prepare_apply_fns` 调用的两行。用 H=480、W=640，检查 `image_width` 和 `image_height` 各得到哪个值，再与修复提交 `08d7288` 对照。
+设 H=480、W=640，比较两版调用处传出的宽 w 和高 h。取焦距 (600,450)、主点 (320,240)，分别代入 (600/w,450/h,320/w−0.5,240/h−0.5)，再与见证输出核对。
 
 ## 核对结果
 
-标准库 AST 见证在线下载并执行了两个固定版本的真实调用节点。修复前得到宽=480、高=640，修复后得到宽=640、高=480。以 K=(fx,fy,cx,cy)=(600,450,320,240) 为例，正确归一化为 (0.9375,0.9375,0,0)，错误版本为 (1.25,0.703125,0.1667,-0.125)。
+调用处直接捕获的 (宽,高) 由 (480,640) 变为 (640,480)。按所列公式复算，旧版为 (1.25,0.703125,0.1667,−0.125)，修复版为 (0.9375,0.9375,0,0)。这两组数并非 PRoPE 层实测输出。
 
 ## 证据边界
 
-这证明非正方形输入且启用 K 时，归一化参数会改变。作者说明最终 Pi3X 在 PRoPE 阶段不输入内参，因此不能据此改写论文主表或断言已影响所有发布模型。还需固定具体 Pi3X 配置和 checkpoint，才能量化下游重建或姿态指标变化。
+替身在调用处停止。非方形输入且启用内参 K 时，换算分母才有区别。作者说明最终 Pi3X 在这一阶段不传内参。未执行完整模型，无法据此推算重建指标。
 
 ## 来源定位
 
-https://github.com/yyfz/Pi3/issues/116 公开 issue #116，作者确认 bug；https://github.com/yyfz/Pi3/commit/08d7288aaf4b0c08c8498bea7bafedc4672bb006 修复提交，`pi3/models/layers/attention.py` 第 389–390 行把宽、 高改为 W、H；https://github.com/yyfz/Pi3/commit/f4e1ca6f6efe1fb1cf24e70e972cee29999e60ca 修复前父提交同文件第 389–390 行；https://arxiv.org/pdf/2507.13347v2 arXiv 2507.13347v2 第 3 页定义输入图像为 H×W×3。
+https://github.com/yyfz/Pi3/issues/116 公开 issue #116，作者确认 bug；https://github.com/yyfz/Pi3/commit/08d7288aaf4b0c08c8498bea7bafedc4672bb006 修复提交，`pi3/models/layers/attention.py` 第 389–390 行把宽、高改为 W、H；https://github.com/yyfz/Pi3/commit/f4e1ca6f6efe1fb1cf24e70e972cee29999e60ca 同文件旧版第 389–390 行及 prope.py 第 260–263 行；https://arxiv.org/pdf/2507.13347v2 arXiv 2507.13347v2 第 3 页定义输入图像为 H×W×3。
 
 ## 调查记录
 
 ### 版本与调用链
 
-研究对象为公开仓库 `yyfz/Pi3`。修复前父提交为 `f4e1ca6f6efe1fb1cf24e70e972cee29999e60ca`，修复提交为 `08d7288aaf4b0c08c8498bea7bafedc4672bb006`，当前主干快照仍保留修复。调用链是 `PRopeFlashAttention.forward` → `_prepare_apply_fns` → `Ks` 归一化。`_prepare_apply_fns` 明确用 `Ks[...,0,0] / image_width`、`Ks[...,1,1] / image_height`，所以参数名不是装饰性标签。
+研究对象为公开仓库 `yyfz/Pi3`。修复前父提交为 `f4e1ca6f6efe1fb1cf24e70e972cee29999e60ca`，修复提交为 `08d7288aaf4b0c08c8498bea7bafedc4672bb006`，当前主干快照仍保留修复。调用链是 `PRopeFlashAttention.forward` → `_prepare_apply_fns` → `Ks` 归一化。同一父提交 `pi3/models/layers/prope.py` 第 260–263 行明确用 `Ks[...,0,0] / image_width`、`Ks[...,1,1] / image_height`，所以参数名不是装饰性标签。
 
 ### 最小反例与见证
 
-`evidence/witness.py` 仅使用 Python 标准库。它用 `urllib.request` 下载两个固定 raw URL，校验文件 SHA-256，将 `PRopeFlashAttention.forward` 的完整 AST 编译运行到上游 `_prepare_apply_fns` 调用并捕获关键字。见证输入 H=480、W=640、patch_h=3、patch_w=4，stub 只记录调用关键字，不导入 torch，也不复制第三方源码到交付目录。原始 JSON 输出见 `evidence/witness-output.txt`。
+`evidence/witness.py` 仅使用 Python 标准库。它用 `urllib.request` 下载两个固定 raw URL，校验文件 SHA-256，将 `PRopeFlashAttention.forward` 的完整 AST 编译运行到上游 `_prepare_apply_fns` 调用并捕获关键字。见证输入 H=480、W=640、patch_h=3、patch_w=4，stub 只记录调用关键字，不导入 torch，也不复制第三方源码文件到交付目录。原始 JSON 输出见 `evidence/witness-output.txt`。
 
-独立算术核对取 K=[[600,0,320],[0,450,240],[0,0,1]]。正确规则是 fx、cx 除 W，fy、cy 除 H，再对主点减 0.5。修复前实际传参把两种分母交换，得到的四个数与修复后不同。这个反例只证明几何预处理偏差，未运行神经网络，也未声称指标下降幅度。
+输出 snapshots 记录调用参数，formula_recalculation 记录手写 normalize 根据捕获值复算的结果。独立算术核对取 K=[[600,0,320],[0,450,240],[0,0,1]]。正确规则是 fx、cx 除 W，fy、cy 除 H，再对主点减 0.5。修复前实际传参把两种分母交换，得到的四个数与修复后不同。这个反例只证明几何预处理偏差，未运行神经网络，也未声称指标下降幅度。
 
 ### 论文原件与查重
 
@@ -46,7 +46,7 @@ https://github.com/yyfz/Pi3/issues/116 公开 issue #116，作者确认 bug；ht
 
 ### 调查边界与披露
 
-核对过修复提交 diff、修复前父提交、当前主干快照、公开 issue 和论文 PDF。没有运行完整模型或重新训练，没有推断主表变化。可能的替代解释是实际部署始终使用正方形图像或不传 K，这会掩盖数值差异。本调查仅使用 Codex（GPT-6.3 Astra）完成公开材料检索、AST 见证与文字整理，未使用 Claude；已在本地 Astro `/contribute/` 完成三步互动切换与复制证据卡核验。
+核对过修复提交 diff、修复前父提交、当前主干快照、公开 issue 和论文 PDF。没有运行完整模型或重新训练，没有推断主表变化。可能的替代解释是实际部署始终使用正方形图像或不传 K，这会掩盖数值差异。本调查仅使用 Codex（GPT-6.3 Astra）完成公开材料检索、AST 见证与文字整理，未使用 Claude；本版复制文案由站点格式化函数生成，待主代理浏览器复测。
 
 ### 附件清单
 
@@ -54,5 +54,20 @@ https://github.com/yyfz/Pi3/issues/116 公开 issue #116，作者确认 bug；ht
 - [`evidence/witness-output.txt`](evidence/witness-output.txt)　见证原始 JSON 输出，原创运行记录，CC BY 4.0。
 - [`evidence/source-check.txt`](evidence/source-check.txt)　公开链接、版本、行号、页码和 SHA-256，原创调查记录，CC BY 4.0。
 - [`evidence/dedup-proof.txt`](evidence/dedup-proof.txt)　四重查重命令与结果，原创调查记录，CC BY 4.0。
-- [`evidence/share-card.txt`](evidence/share-card.txt)　本地 Astro `/contribute/` 复制证据卡原文，原创核验记录，MITNC-1.0。
-- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　本地 Astro `/contribute/` 三步互动核验记录，原创核验记录，MITNC-1.0。
+- [`evidence/share-card.txt`](evidence/share-card.txt)　站点格式化函数生成的复制文案，原创部分按 MITNC-1.0，摘抄保留原许可。
+- [`evidence/interactive-card-record.md`](evidence/interactive-card-record.md)　本版复制文案校验与待复测项，原创核验记录，MITNC-1.0。
+
+### 本版许可与核对范围
+
+上游短摘抄及分享卡中的同一摘抄保留原许可与语境，仅供核对，不重新授权。本次由 Codex 修订、复算并生成分享卡。正文、摘抄、全部附件、互动步骤和分享卡的本人核对范围及利益关系以投稿人实际声明为准，本记录不代为确认。
+
+## 证据摘抄
+
+### 原文 · 代码
+来源 https://github.com/yyfz/Pi3/blob/f4e1ca6f6efe1fb1cf24e70e972cee29999e60ca/pi3/models/layers/attention.py#L389-L390
+定位 f4e1ca6f，attention.py 第 389–390 行
+批注 调用者把 H 赋给宽度，把 W 赋给高度。
+~~~
+            ⟦image_width=H⟧,
+            image_height=W,
+~~~

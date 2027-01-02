@@ -1,12 +1,12 @@
 {
-  "probe": {
-    "buggy_normalization": {
+  "formula_recalculation": {
+    "buggy_parent": {
       "cx": 0.16666666666666663,
       "cy": -0.125,
       "fx": 1.25,
       "fy": 0.703125
     },
-    "correct_normalization": {
+    "fixed": {
       "cx": 0.0,
       "cy": 0.0,
       "fx": 0.9375,
@@ -32,7 +32,8 @@
         ]
       ],
       "W": 640
-    }
+    },
+    "method": "manual formula with captured width and height, not layer output"
   },
   "snapshots": {
     "buggy_parent": {

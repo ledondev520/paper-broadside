@@ -115,7 +115,7 @@ def normalize(K, width, height):
 
 
 def main():
-    result = {"snapshots": {}, "probe": {}}
+    result = {"snapshots": {}, "formula_recalculation": {}}
     calls = {}
     for name, snapshot in SNAPSHOTS.items():
         source = fetch(snapshot)
@@ -135,9 +135,13 @@ def main():
     assert calls["fixed"]["image_width"] == 640
     assert calls["fixed"]["image_height"] == 480
     K = [[600, 0, 320], [0, 450, 240], [0, 0, 1]]
-    result["probe"]["input"] = {"H": 480, "W": 640, "K": K}
-    result["probe"]["correct_normalization"] = normalize(K, 640, 480)
-    result["probe"]["buggy_normalization"] = normalize(K, 480, 640)
+    probe = result["formula_recalculation"]
+    probe["input"] = {"H": 480, "W": 640, "K": K}
+    probe["method"] = "manual formula with captured width and height, not layer output"
+    for name, call in calls.items():
+        probe[name] = normalize(K, call["image_width"], call["image_height"])
+    assert probe["fixed"] == dict(fx=0.9375, fy=0.9375, cx=0.0, cy=0.0)
+    assert probe["buggy_parent"] == dict(fx=1.25, fy=0.703125, cx=320 / 480 - 0.5, cy=-0.125)
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
 
