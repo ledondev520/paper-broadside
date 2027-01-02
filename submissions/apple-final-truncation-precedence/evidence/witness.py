@@ -81,6 +81,7 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
     cases = [
         # Normal final timeout. This is the hard counterexample for max_steps > 1.
         {"name": "final_timeout_max64", "truncated": True, "new_step_count": 64, "max_steps": 64},
+        {"name": "final_timeout_max63", "truncated": True, "new_step_count": 63, "max_steps": 63},
         # Normal non-final truncation.
         {"name": "nonfinal_truncation_max64", "truncated": True, "new_step_count": 63, "max_steps": 64},
         # A terminated transition is not a truncation.
@@ -89,8 +90,7 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
         {"name": "prior_done_zeroed_count", "truncated": True, "new_step_count": 0, "max_steps": 64},
         # Boundary where the precedence bug is masked.
         {"name": "one_step_boundary", "truncated": True, "new_step_count": 1, "max_steps": 1},
-        # A zero-step limit cannot be reached by the normal nonnegative counter.
-        {"name": "zero_limit_boundary", "truncated": True, "new_step_count": 1, "max_steps": 0},
+
     ]
     results: list[dict[str, object]] = []
     for case in cases:
@@ -126,7 +126,7 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
             exceptions.append({**case, "value": value, "exception_type": None})
 
     exhaustive = []
-    for max_steps in range(0, 65):
+    for max_steps in range(1, 65):
         upstream_value = execute_expression(
             expression, truncated=True, new_step_count=max_steps, max_steps=max_steps
         )
@@ -141,6 +141,11 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
                 "mismatch": upstream_value != intended,
             }
         )
+    assert [row["max_steps"] for row in exhaustive if row["mismatch"]] == list(range(2, 65))
+    assert [c["name"] for c in results if c["mismatch"]] == ["final_timeout_max64", "final_timeout_max63"]
+    assert all(c["exception_type"] == "TypeError" for c in exceptions)
+    zero_probe = execute_expression(expression, truncated=True, new_step_count=0, max_steps=0)
+    assert zero_probe is True
     exhaustive_nontruncated = []
     for new_step_count in range(0, 65):
         upstream_value = execute_expression(
@@ -157,12 +162,18 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
                 "mismatch": upstream_value != intended,
             }
         )
+    assert not any(c["mismatch"] for c in exhaustive_nontruncated)
     fixed_info: dict[str, object] | None = None
     if fixed_upstream is not None:
         fixed_assignment, fixed_expression, fixed_hash = extract_expression(
             fixed_upstream, FIXED_SHA256
         )
+        corrected = [execute_expression(fixed_expression, truncated=True,
+                                        new_step_count=n, max_steps=n) for n in range(1, 65)]
+        assert all(corrected)
         fixed_info = {
+            "final_timeout_max63": corrected[62],
+            "positive_final_matches": sum(corrected),
             "path": fixed_upstream.name,
             "sha256": fixed_hash,
             "assignment_line": fixed_assignment.lineno,
@@ -181,9 +192,12 @@ def run(upstream: Path, fixed_upstream: Path | None = None) -> dict[str, object]
         "extracted_expression": expression_dump,
         "cases": results,
         "exception_cases": exceptions,
-        "exhaustive_final_timeout_max_0_to_64": exhaustive,
+        "zero_limit_expression_only": {"new_step_count": 0, "max_steps": 0, "truncated": True,
+                                       "observed": zero_probe, "reachability": "not tested"},
+        "final_bitwise_intermediates": {str(n): True & n for n in (63, 64)},
+        "exhaustive_final_timeout_max_1_to_64": exhaustive,
         "exhaustive_mismatch_count": sum(1 for item in exhaustive if item["mismatch"]),
-        "exhaustive_nontruncated_max_0_to_64": exhaustive_nontruncated,
+        "nontruncated_count_0_to_64_limit_64": exhaustive_nontruncated,
         "exhaustive_nontruncated_mismatch_count": sum(
             1 for item in exhaustive_nontruncated if item["mismatch"]
         ),

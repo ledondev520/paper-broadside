@@ -24,13 +24,13 @@
   "reproduction": {
     "runtime": "Python 3.12.16",
     "dependencies": "Python standard library only",
-    "command": "PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py --upstream <downloaded-defect-commit>/python/algorithm/base_algorithm.py --fixed-upstream <downloaded-fix-commit>/python/algorithm/base_algorithm.py --output evidence/witness-output.json",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py --upstream <downloaded-defect-commit>/python/algorithm/base_algorithm.py --fixed-upstream <downloaded-fix-commit>/python/algorithm/base_algorithm.py --output evidence/witness-output.json",
     "upstream_fetch": "https://raw.githubusercontent.com/TimSchneider42/apple/50657e5ba4071bc2d8e8671740ac1661c83f9cc3/python/algorithm/base_algorithm.py",
     "fixed_fetch": "https://raw.githubusercontent.com/TimSchneider42/apple/37e5d70abb3759e8bd9eba7381a733f89c5b4c97/python/algorithm/base_algorithm.py"
   },
   "package_policy": {
-    "upstream_source_copied": false,
-    "third_party_material": "URLs and SHA-256 only",
+    "full_upstream_file_included": false,
+    "third_party_material": "Fixed links, hashes and brief attributed code excerpt under original terms. No relicensing.",
     "original_code_and_docs_license": "MITNC-1.0 (No Claude)",
     "original_structured_metadata_license": "CC BY 4.0",
     "ai_disclosure": "Codex GPT-6.3 Astra; Claude not used"

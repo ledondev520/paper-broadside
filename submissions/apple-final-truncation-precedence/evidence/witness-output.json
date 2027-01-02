@@ -16,6 +16,15 @@
       "mismatch": true
     },
     {
+      "name": "final_timeout_max63",
+      "truncated": true,
+      "new_step_count": 63,
+      "max_steps": 63,
+      "upstream_value": false,
+      "intended_value": true,
+      "mismatch": true
+    },
+    {
       "name": "nonfinal_truncation_max64",
       "truncated": true,
       "new_step_count": 63,
@@ -50,15 +59,6 @@
       "upstream_value": true,
       "intended_value": true,
       "mismatch": false
-    },
-    {
-      "name": "zero_limit_boundary",
-      "truncated": true,
-      "new_step_count": 1,
-      "max_steps": 0,
-      "upstream_value": false,
-      "intended_value": false,
-      "mismatch": false
     }
   ],
   "exception_cases": [
@@ -79,13 +79,18 @@
       "exception": "unsupported operand type(s) for &: 'bool' and 'str'"
     }
   ],
-  "exhaustive_final_timeout_max_0_to_64": [
-    {
-      "max_steps": 0,
-      "upstream_value": true,
-      "intended_value": true,
-      "mismatch": false
-    },
+  "zero_limit_expression_only": {
+    "new_step_count": 0,
+    "max_steps": 0,
+    "truncated": true,
+    "observed": true,
+    "reachability": "not tested"
+  },
+  "final_bitwise_intermediates": {
+    "63": 1,
+    "64": 0
+  },
+  "exhaustive_final_timeout_max_1_to_64": [
     {
       "max_steps": 1,
       "upstream_value": true,
@@ -472,7 +477,7 @@
     }
   ],
   "exhaustive_mismatch_count": 63,
-  "exhaustive_nontruncated_max_0_to_64": [
+  "nontruncated_count_0_to_64_limit_64": [
     {
       "new_step_count": 0,
       "upstream_value": false,
@@ -866,12 +871,14 @@
   ],
   "exhaustive_nontruncated_mismatch_count": 0,
   "fixed_upstream": {
-    "path": "base_algorithm-fixed.py",
+    "final_timeout_max63": true,
+    "positive_final_matches": 64,
+    "path": "base_algorithm.py",
     "sha256": "f7a5b425dd0711f3ac87f50e1e7e4606009b877600a4661e3aa85d5f2e3291f8",
     "assignment_line": 509,
     "extracted_expression": "BinOp(left=Attribute(value=Name(id='ret', ctx=Load()), attr='truncated', ctx=Load()), op=BitAnd(), right=Compare(left=Name(id='new_step_count', ctx=Load()), ops=[Eq()], comparators=[Attribute(value=Name(id='self', ctx=Load()), attr='max_episode_steps', ctx=Load())]))",
     "final_timeout_max64": true
   },
-  "mismatch_count": 1,
+  "mismatch_count": 2,
   "all_nonmismatch_cases_match": true
 }

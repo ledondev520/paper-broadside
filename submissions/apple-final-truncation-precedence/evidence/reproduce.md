@@ -12,7 +12,7 @@ curl -L --fail --silent --show-error \
   https://raw.githubusercontent.com/TimSchneider42/apple/37e5d70abb3759e8bd9eba7381a733f89c5b4c97/python/algorithm/base_algorithm.py \
   -o "$REPRO_ROOT"/apple-fix/base_algorithm.py
 sha256sum "$REPRO_ROOT"/apple-defect/base_algorithm.py "$REPRO_ROOT"/apple-fix/base_algorithm.py
-PYTHONDONTWRITEBYTECODE=1 python3 evidence/witness.py \
+PYTHONDONTWRITEBYTECODE=1 python3 -S evidence/witness.py \
   --upstream "$REPRO_ROOT"/apple-defect/base_algorithm.py \
   --fixed-upstream "$REPRO_ROOT"/apple-fix/base_algorithm.py \
   --output evidence/witness-output.json
